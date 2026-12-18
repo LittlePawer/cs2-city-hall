@@ -7,6 +7,8 @@
 | 市长如何接管、暂停和停止 | mod/src/Mod/Host/AgentUISystem.Pgx.cs |
 | 游戏读数、工具权限、聊天 UI 和建设校验 | mod/src/Mod/Host/PgxLibrary.cs 和 mod/airi.patch |
 | 市长和各部门如何交换提案 | cityhall.py、hall/meeting.py、hall/council.py |
+| Windows 启动器、密钥输入和模型连接 | windows/Window.cs、windows/player.py、deepseek.py |
+| 模拟会议、模型路由和费用上限测试 | tests/test_hall.py、tests/test_cloud.py |
 | 职责、项目归属、经济和发展目标 | hall/departments.py、hall/projects.py、hall/strategy.py、hall/roadmap.py |
 | 攻略、复盘和反例 | handbook/skills、handbook/practice.py、handbook/learning.py |
 | 像素场景、会议对话和页面 | hall/scene.js、hall/minutes.js、hall/app.js、hall/style.css |
