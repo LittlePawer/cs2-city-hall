@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>城市议事厅 · AIRI-Council</title><style>*{box-sizing:border-box}
+:root{--ink:#243743;--slate:#54666b;--teal:#137365;--paper:#fffdf3;--edge:#293c46;--mustard:#ffca57;--line:#d9d9c9;--shade:#ded9bc;--rad:14px}
+body{background-color:#f3f1df;background-image:radial-gradient(#dfddc8 .85px,transparent 1px);background-size:8px 8px;color:var(--ink);margin:0;font:15px/1.55 'Microsoft YaHei UI','Microsoft YaHei',system-ui,sans-serif}
+button{font:inherit;font-weight:700;background:none;cursor:pointer;border:none;color:inherit;transition:background-color .15s,transform .15s;touch-action:manipulation}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible{outline:3px solid #e29419;outline-offset:2px}
+button:not(:disabled):active{transform:translateY(2px)}
+button:hover:not(:disabled){filter:brightness(.975)}
+[hidden]{display:none!important}
+svg{vertical-align:middle;flex:none}
+h1,h2,h3,p{margin:0}
+.wrap{width:min(1340px,93%);margin:0 auto}
+header{background:#203744;color:#fbf8df;border-bottom:4px solid #132632;box-shadow:0 2px #e1bf75}
+.bar,.brand,nav,.mode,.top,.topic,.controls,.stat,.boardtop,.bottom,#insights,.speaker,.statline,.statname,.slot,.sectiontitle,.entry{display:flex;align-items:center}
+.bar{height:73px;justify-content:space-between;gap:22px}
+.brand{font-size:20px;line-height:1.35;font-weight:900;letter-spacing:1px;gap:12px;white-space:nowrap}
+.brand small{display:block;font:700 11px/1.5 Consolas,monospace;letter-spacing:2.2px;color:#fbd07b}
+#logo svg{width:46px;height:46px}
+nav{align-self:stretch;gap:16px}
+nav button{position:relative;display:flex;align-items:center;gap:9px;height:100%;padding:0 19px;color:#c6d6d7;font-size:16px;white-space:nowrap}
+nav button.here,nav button:hover{color:#ffd471;background:#294453}
+nav button.here:after{content:"";position:absolute;bottom:-2px;background:#ffcd62;height:5px;left:0;right:0}
+.mode{gap:11px}
+#status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;white-space:nowrap;color:#f7d996;border:1px solid #647678;padding:5px 11px;border-radius:7px;background:#1b303b;margin-right:5px}
+#status:before{content:"";width:8px;height:8px;background:currentColor;border-radius:50%}
+#status.live{color:#87e4b4}
+.mode button{padding:0;height:32px;width:32px;font:700 19px Consolas,monospace;border:1px solid #657880;border-radius:7px;background:#2b4655;display:grid;place-items:center}
+.mode button:hover{background:#426274}
+.top{justify-content:space-between;gap:16px;margin:26px 0 19px}
+.topic{gap:15px;min-width:0}
+h1{font-size:clamp(21px,2.1vw,31px);line-height:1.4;letter-spacing:.2px;overflow-wrap:anywhere}
+#turn,.tag{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-weight:700;color:#f7f4dd;background:#236b63;border:2px solid #20464b;border-radius:7px;padding:4px 11px;font-size:14px;box-shadow:0 2px 0 #193943}
+.controls{gap:8px}
+.controls button,#close,.go,.follow{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--edge);border-radius:8px;background:var(--paper);height:38px;min-width:38px;box-shadow:0 3px 0 var(--edge);white-space:nowrap}
+.controls .cta,.go{margin-left:6px;padding:0 16px;background:#ffce61;box-shadow:inset 0 2px 0 #ffed9f,0 3px 0 var(--edge)}
+.controls button:not(:disabled):hover,.go:hover,#close:hover{background:#ffe296;transform:translateY(-1px)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--edge);border-radius:12px;background:var(--paper);box-shadow:0 3px 0 #c1bd9f;padding:14px 0;margin-bottom:22px}
+.stat{padding:0 clamp(13px,1.65vw,28px);gap:clamp(9px,1.15vw,18px);min-width:0}
+.stat+.stat{border-left:2px dashed var(--line)}
+.stat>svg{width:clamp(34px,3.25vw,48px);height:auto}
+.statname{color:var(--slate);font-weight:700;font-size:13px;gap:10px}
+.statline{gap:10px;flex-wrap:wrap}
+.stat strong{font:900 clamp(19px,1.88vw,27px)/1.22 Bahnschrift,Consolas,monospace;letter-spacing:.3px}
+.delta{font:700 12px/1.6 Consolas,monospace;white-space:nowrap;border-radius:5px;padding:0 6px}
+.neg{color:#ac4130}.pos{color:#136952}
+.delta.neg{background:#ffe1d6}.delta.pos{background:#d5f0da}
+.grid{display:grid;grid-template-columns:minmax(0,1.99fr) minmax(352px,1fr);gap:22px;align-items:stretch}
+.stage,.board,.paper,dialog,#blank{background:var(--paper);border:2.5px solid var(--edge);border-radius:var(--rad);box-shadow:0 4px 0 var(--edge);overflow:hidden}
+.stage,.board{display:flex;flex-direction:column}
+#room{position:relative;background:#fdca6d;isolation:isolate;border-bottom:3px solid var(--edge);container-type:inline-size}
+canvas{image-rendering:pixelated;vertical-align:middle}
+#scene{display:block;width:100%;height:auto}
+.seat{position:absolute;display:flex;justify-content:center;align-items:flex-end;width:15%;height:31%;padding:0;transform:translateX(-50%)!important;z-index:2;white-space:nowrap}
+.seat span{font-size:clamp(11px,1.07vw,15px);font-size:clamp(10px,1.75cqw,16px);line-height:1.5;background:#fff5cf;border:2px solid #362f35;box-shadow:0 2px #6e3a29;border-radius:5px;min-width:10.9cqw;padding:.11em .58em;transition:.15s}
+.seat.selected span,.seat:hover span{background:#ffcd4b;box-shadow:inset 0 2px #ffe792,0 2px #633428}
+.seat:hover span{transform:translateY(-3px)}
+.seat.busy span:after{content:'…'}
+#speech{display:flex;align-items:center;gap:18px;padding:19px 23px;min-height:124px;flex:1;background:linear-gradient(100deg,#fff6d8,#fffdf4 70%);position:relative}
+.avatar{width:58px;height:58px;flex:none;display:grid;place-items:end center;border:2px solid #35434b;border-radius:10px;overflow:hidden;box-shadow:inset 0 -4px #0001;background:#f8cc6b}
+.avatar canvas{width:95%;height:auto}
+#speech .avatar{width:75px;height:75px}
+.finance{background:#ace2bc}.planning{background:#acd8ec}.utility{background:#ffd38c}.audit{background:#dfc7ef}
+.speaker{gap:10px;flex-wrap:wrap;margin-bottom:5px}
+.speaker b{font-size:18px}.speaker span,.pill{font-size:12px;font-weight:700;background:#ffe6a1;color:#7b4815;border-radius:5px;padding:2px 8px}
+.speechtext{font-size:16px;font-weight:500;line-height:1.7;overflow-wrap:anywhere}
+.sub{color:var(--slate);font-size:13px;margin-top:5px}
+.boardtop{justify-content:space-between;background:#e0ecdb;padding:16px 20px;border-bottom:2px solid var(--edge)}
+h2{font-size:19px;display:flex;gap:10px;align-items:center}
+#count{font-size:13px;font-weight:700;color:#215c52}
+#proposals{flex:1;display:grid;grid-template-rows:repeat(4,1fr);padding:0 10px}
+.slot{padding:12px 10px;position:relative;gap:14px;width:100%;text-align:left;min-height:87px;border-bottom:1px dashed #b9c3b5}
+.slot:last-child{border:none}
+.slot:hover,.slot.picked{background:#fff4cf}
+.slot.picked:before{content:"";position:absolute;background:#ee9d31;width:5px;left:-10px;top:0;bottom:0}
+.slot>.info{min-width:0;flex:1}
+.slot .speaker b{font-size:16px;letter-spacing:.3px}
+.slot .speaker{gap:8px}
+.slot .desc{color:#40545c;font-weight:500;font-size:14px;display:block;line-height:1.55;overflow-wrap:anywhere}
+.slot>svg{color:#738181}
+span.s0{background:#dfede8;color:#2e6251}
+span.s1{background:#ffebc3;color:#985316}
+span.s2{background:#e2e7fb;color:#455496}
+span.s3{background:#d2f1df;color:#18674d}
+span.s4{background:#eee1f7;color:#734391}
+span.s5{background:#ffe3dc;color:#993630}
+#insights{border-top:2px solid var(--edge);justify-content:center;gap:10px;min-height:54px;color:#1d625b;background:#f0f5e8}
+#insights:hover{background:#daefda}
+.bottom{font-size:13px;line-height:1.6;color:#58676a;gap:12px;justify-content:space-between;margin:20px 2px 22px}
+.bottom span{display:flex;gap:7px;align-items:center}
+#countinfo{font-weight:700}
+#blank,.paper{margin-top:20px;padding:24px}
+.sectiontitle{margin:30px 0 16px;justify-content:space-between}
+.entry{display:flex;width:100%;text-align:left;padding:19px 10px;gap:16px;border-bottom:1px dashed #c4c6b4}
+.entry:last-child{border:none}
+.entry:hover{background:#fff1cf}
+.entry .grow{flex:1}
+.entry strong{display:block;font-size:17px}
+.paper p,dialog p{line-height:1.8;margin:10px 0;overflow-wrap:anywhere}
+.paper .tag{margin-right:10px}
+dialog{padding:0;width:min(540px,92%);max-height:85dvh;overflow:auto;box-shadow:0 6px 0 #19333a,0 25px 100px #0004;color:var(--ink)}
+#detail{padding:27px}
+dialog::backdrop{background:#14283295;backdrop-filter:blur(3px)}
+#close{position:absolute;top:16px;right:18px;font:700 22px/1 Arial;min-width:31px;height:30px}
+#detail h2{margin-bottom:18px;padding-right:28px}
+#detail h3{margin-top:18px;font-size:15px;color:#1b6e60}
+#detail table{width:100%;border-collapse:collapse;font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+#detail td,#detail th{padding:8px 3px;border-bottom:1px dashed #c2c5b6}
+#detail :is(td,th):first-child{text-align:left}
+@media(min-width:1500px){.slot .desc{font-size:16px}.slot .speaker b{font-size:18px}.slot{padding:16px}.avatar{height:64px;width:64px}}
+@media(max-width:1150px){.wrap{width:95%}nav{gap:2px}nav button{padding:0 12px}.grid{gap:16px}.stat{padding:0 13px}.statline{gap:6px}.stat strong{font-size:21px}.slot{gap:10px}.boardtop{padding:13px}.slot .avatar{width:50px;height:50px}#speech{padding:14px;gap:14px}#proposals{padding:0 7px}.slot{min-height:76px}.speechtext{font-size:15px}.statname{font-size:12px}}
+@media(max-width:940px){.bar{height:auto;flex-wrap:wrap;padding:11px 0 0;gap:0}.brand{font-size:18px}#logo svg{width:37px;height:37px}nav{order:3;width:100%;justify-content:space-around;margin-top:9px}nav button{height:42px;flex:1;justify-content:center}.grid{grid-template-columns:1fr}.board{margin-top:5px}#proposals{grid-template-columns:1fr 1fr;grid-template-rows:auto auto}.stat>svg{width:30px}.statline{display:grid;justify-items:start;gap:3px}.stat{gap:10px}.slot .desc{font-size:13px}.bottom{flex-wrap:wrap}.top{margin-top:19px}.stats{margin-bottom:17px}#speech .avatar{width:62px;height:62px}}
+@media(max-width:680px){.wrap{width:94%}.mode{gap:7px}#status{padding:4px 7px;font-size:11px;margin:0}.mode button{width:27px;height:27px}.brand{font-size:16px;gap:5px}.brand small{font-size:9px}.brand #logo svg{width:31px;height:31px}nav button{font-size:14px;gap:6px;padding:0 4px}.top{align-items:start;flex-direction:column;gap:11px;margin:17px 0 15px}.topic{gap:9px}#turn{font-size:12px;padding:3px 6px}.controls{align-self:end}.controls button{height:32px;min-width:32px;font-size:13px}.stats{grid-template-columns:1fr 1fr;gap:11px 0;padding:10px 0}.stat{padding:1px 10px;gap:7px}.stat:nth-child(3){border-left:0}.statline{display:flex}.stat strong{font-size:17px}.delta{font-size:10px;padding:0 4px}.stat>svg{width:26px}#proposals{grid-template-columns:1fr}.seat span{padding:0 4px;border-width:1px}.slot{min-height:75px}#speech{align-items:flex-start;min-height:104px;gap:10px;padding:13px 10px}#speech .avatar{width:45px;height:45px}.speechtext{font-size:14px}.speaker b{font-size:16px}.bottom{font-size:12px}.entry{flex-wrap:wrap;gap:10px;padding:15px 0}.paper,#detail{padding:17px}.entry .grow{flex-basis:60%}.entry strong{font-size:15px}.go{font-size:12px;padding:0 8px}}
+@media(min-width:941px) and (max-height:920px){
+ .wrap{width:min(94%,clamp(980px,calc(273vh - 885px),1340px))}
+ .bar{height:clamp(55px,7.6vh,70px)}
+ #logo svg{width:39px;height:39px}
+ .top{margin:clamp(12px,1.8vh,18px) 0}
+ .stats{padding:8px 0;margin-bottom:15px}
+ .stat{padding:0 15px;gap:10px}
+ .stat strong{font-size:clamp(20px,2.85vh,26px)}
+ .statline{gap:7px}
+ .stat>svg{width:36px}
+ .boardtop{padding:11px 16px}
+ .slot{min-height:73px;padding:9px 8px;gap:12px}
+ .slot .avatar{height:51px;width:51px}
+ #insights{min-height:45px}
+ #speech{padding:12px 15px;min-height:105px;gap:14px}
+ #speech .avatar{width:60px;height:60px}
+ .speechtext{font-size:15px;line-height:1.55}
+ .bottom{margin:13px 1px 8px}
+}
+@media(min-width:941px) and (max-height:740px){
+ .bar{height:52px}.stats{padding:6px 0}.top{margin:12px 0}
+ nav{gap:3px}nav button{font-size:15px;padding:0 11px}
+ .statname{font-size:12px}.stat>svg{width:32px}
+ .bottom{font-size:12px}.controls button{height:33px}
+ .speaker{margin-bottom:3px}h1{font-size:23px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.minutes{margin-top:22px;background:var(--paper);border:2px solid var(--edge);border-radius:var(--rad);box-shadow:0 4px var(--edge);overflow:hidden}
+.chathead,.chatfoot,.switch,.line,.by,.notice{display:flex;align-items:center;gap:10px}
+.chathead{padding:12px 18px;background:#e1eddf;border-bottom:2px solid var(--ink)}
+#talkIcon{display:grid;place-items:center}
+#talkStatus{font-weight:700;font-size:12px;color:#245c50}
+#talkStatus:before{content:'●';color:#269478;margin-right:6px}
+.switch{margin-left:auto;gap:2px;background:#d2e1d2;padding:3px;border-radius:9px;border:1px solid #97b09d}
+.switch button{padding:3px 14px;font-size:13px;border:1px solid transparent;border-radius:6px;color:#3a5c54}
+.switch button[aria-pressed=true]{background:#fffdf3;border-color:#49675e;box-shadow:0 1px #49675e;color:#233943}
+#expandChat{font:700 22px/1 Arial;padding:2px 5px}
+#chatlog{height:390px;overflow:auto;overscroll-behavior:contain;padding:18px 24px;scrollbar-color:#9cb8ac #eeeede;background:linear-gradient(#fdfcf2e6,#faf7e7db),repeating-linear-gradient(0deg,#b2bdad 0 1px,transparent 1px 29px)}
+.line{align-items:flex-start;margin:14px 0;gap:12px}
+.line .avatar{width:46px;height:46px;border-radius:9px}
+.words{max-width:min(83%,800px);min-width:0}
+.by{gap:8px;font-size:14px;margin-bottom:5px;flex-wrap:wrap}
+.by span{border-radius:5px;font-size:12px;padding:1px 6px;font-weight:700}
+time{font:13px Consolas,monospace;color:#667574}
+.bubble{font-size:15px;line-height:1.75;background:#fffdf7;padding:10px 15px;border:1.5px solid #6e817d;border-radius:0 12px 12px;box-shadow:0 2px #d3dccf;overflow-wrap:anywhere}
+.right,.right .by{flex-direction:row-reverse}
+.right .bubble{background:#ffedb8;border-radius:12px 0 12px 12px;border-color:#976a31;box-shadow:0 2px #f1cf8e}
+.test{color:#30665b;font-size:13px;margin-top:5px}
+.notice{font-size:13px;color:#45675e;flex-wrap:wrap;justify-content:center;padding:7px 10px;border-radius:8px;background:#e9eee1;margin:10px 0;overflow-wrap:anywhere}
+.chatfoot{padding:9px 18px;justify-content:space-between;border-top:1px solid #bbc5b3;font-size:13px;color:#536765}
+#catchUp{border-radius:6px;padding:4px 10px;color:#176559;white-space:nowrap;background:#dfecdc}
+#catchUp.hot{background:var(--mustard);color:#293839}
+body.reading{overflow:hidden}
+.minutes.maximized{position:fixed;inset:4vh max(3%,calc((100vw - 1050px)/2));margin:0;z-index:8;box-shadow:0 0 0 150vmax #152935bb;display:flex;flex-direction:column}
+.maximized #chatlog{height:auto;flex:1}
+@media(max-width:680px){.chathead,.chatfoot{padding:10px;gap:4px}.chathead h2{font-size:16px;gap:5px}#talkStatus{font-size:11px}.switch button{padding:3px 7px;font-size:12px}.line{gap:7px}.line .avatar{width:36px;height:36px}.bubble{font-size:14px;padding:8px 10px}#chatlog{padding:10px;height:420px}.test,.notice,.chatfoot{font-size:12px}.minutes.maximized{inset:2dvh 2vw}}
+
+/* Full cabinet */
+.expanded .seat{width:13.6%;height:29%}
+.expanded .seat span{font-size:clamp(10px,1.73cqw,15px);min-width:10.8cqw;padding:0 .35em}
+.expanded .seat.busy span:after{content:''}
+.expanded .seat.busy span{background:#fff1b4;border-color:#8a5024}
+.expanded .seat.selected span{background:#ffd159}
+.expanded .board,.expanded .stage{min-width:0}
+.expanded #proposals{grid-template-rows:repeat(var(--desks,9),minmax(52px,1fr));grid-template-columns:minmax(0,1fr);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#92aaa1 transparent}
+.expanded .slot{min-height:0;padding:4px 6px;gap:10px;min-width:0}
+.expanded .slot .avatar{height:39px;width:39px;border-radius:8px}
+.expanded .slot .speaker{margin:0 0 1px;gap:7px}
+.expanded .slot .speaker b{font-size:14px}
+.expanded .slot .speaker span{font-size:11px;padding:1px 6px}
+.expanded .slot .desc{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.expanded #insights{min-height:39px}
+.expanded .boardtop{padding:11px 15px}
+.expanded #speech>div{min-width:0;max-height:220px;overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+.avatar.welfare{background:#ffbac2}.avatar.sanitation{background:#b7d994}.avatar.services{background:#a0e4e4}.avatar.transport{background:#a2bcf1}.avatar.economy{background:#f4c68b}
+#alerts{margin:20px 0 0;padding:14px 18px;background:#fffbeb}
+.alertTop,.alertTop h2,.alertItems,.alertItems button{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.alertTop{justify-content:space-between;color:#546264;font-size:13px}
+.alertTop h2{font-size:17px;color:var(--ink);margin:0}
+.alertItems{margin-top:11px}
+.alertItems button{background:#fff2ce;border:1px solid #d7bd85;border-radius:7px;padding:6px 10px;font-size:14px}
+.alertItems button:hover{border-color:#b16b31;background:#ffe6a1}
+.alertItems b{color:#a33f23}
+.alertItems small{padding-left:8px;border-left:1px solid #d7bd85;color:#5f543f}
+@media(min-width:941px){.expanded #proposals{contain:size;min-height:0}.expanded .board{min-height:0}.expanded #insights,.expanded .boardtop{flex-shrink:0}}
+@media(max-width:940px){.expanded #proposals{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(60px,auto)}}
+@media(max-width:680px){.expanded #proposals{grid-template-columns:minmax(0,1fr);max-height:340px;grid-auto-rows:58px}.expanded .seat span{border-width:1px;font-size:clamp(9px,2.4cqw,11px);padding:0 .14em;line-height:1.4}.alertItems button{font-size:12px;padding:4px 6px;gap:4px}#alerts{padding:12px}.expanded .speaker span{white-space:normal;overflow-wrap:anywhere}}
+
+.avatar.market{background:#8ce2ca}
+#market{margin:14px 0 0;padding:13px 18px;background:#f9fcf1}
+#market .alertTop{justify-content:flex-start;gap:12px}
+#inspectCoverage{display:flex;align-items:center;gap:4px;border:1px solid #6a9483;background:#e0f0db;color:#165650;border-radius:6px;font-weight:bold;padding:6px 9px;margin-left:auto}
+#inspectCoverage:hover,.meter:hover{background:#fff0bc}
+.meters{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:6px}
+.meter{display:grid;gap:3px;min-width:0;padding:7px 9px;border:1px solid transparent;border-radius:6px;text-align:left;font-size:13px;color:#435e62}
+.meter strong{font-size:19px;display:flex;flex-wrap:wrap;gap:5px;align-items:baseline;color:#193f48}
+.meter small{font-weight:500;font-size:12px;color:#56766c}
+.track{height:6px;background:#e0e8dc;border-radius:2px;overflow:hidden}
+.track i{display:block;height:100%;background:#278a75}
+.meter:nth-child(4) i{background:#4a86bf}.meter:nth-child(5) i{background:#cc8733}.meter:nth-child(6) i{background:#8862a7}.meter:nth-child(7) i{background:#a26d51}
+.marketNote{font-size:12px;line-height:1.6;color:#49615e;margin:5px 8px 0}
+.coverList details{margin:7px 0;border:1px solid #c5d2bc;background:#fbfbef;border-radius:7px}
+.coverList summary{cursor:pointer;padding:10px 11px;font-size:14px}
+.coverList summary b{color:#215c50;font-size:12px;margin-left:5px}
+.coverList summary span{float:right;font-size:12px;color:#495a61;margin-top:2px}
+.signal{padding:8px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px dashed #d4dac7;font-size:14px;overflow-wrap:anywhere}
+.signal small{display:block;color:#657677;font-size:11px}
+.signal span{font-size:12px;flex-shrink:0;border-radius:4px;padding:3px 6px}
+.fresh{background:#d2efda;color:#1d634b}.past{background:#fff0bf;color:#774b14}.absent{background:#e4e9e6;color:#45565a}
+@media(max-width:800px){.meters{grid-template-columns:repeat(4,minmax(0,1fr))}#market{padding:13px}.meter{padding:6px 2px}.meter strong{font-size:16px}.meter span{font-size:12px}#market .alertTop{gap:6px}#market .alertTop>span{order:3;width:100%;font-size:12px}.coverList summary{font-size:13px;padding:9px 5px}.coverList summary b{font-size:11px}}
+
+#projects{background:#eef5e5;margin:19px 0 0;padding:14px 18px}
+#projects .alertTop{justify-content:flex-start;gap:12px}
+#aboutProjects{margin-left:auto;display:flex;align-items:center;gap:5px;color:#245d55;font-size:13px;padding:5px}
+.projectGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,248px),1fr));gap:12px;margin-top:12px}
+.projectCard{display:flex;flex-direction:column;gap:9px;min-width:0;padding:12px 14px;background:#fffdf2;color:var(--ink);border:1px solid #426367;border-radius:10px;box-shadow:0 3px #bfd0b8;text-align:left;cursor:pointer}
+.projectCard.ended{background:#f4f4eb;box-shadow:none}
+.projectCard:hover{border-color:#966921;background:#fff4ce;transform:translateY(-1px)}
+.projectHead,.projectFoot,.projectFoot span{width:100%;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.projectHead .avatar{width:30px;height:30px;border-radius:6px}
+.projectHead b{font-size:13px}.projectHead em{font-size:11px;font-style:normal;margin-left:auto;border:1px solid #ccba83;background:#fff0c1;padding:3px 5px;border-radius:4px}
+.projectCard strong{display:block;font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+.projectFact{font-size:13px;color:#4e6067;margin-top:auto}
+.projectFoot{font-size:12px;border-top:1px dashed #c3c9b4;padding-top:8px;color:#456464;justify-content:space-between}
+.projectFoot .up{color:#136a45}.projectFoot .down,.projectWarning{color:#a7432b}
+.projectFoot span{width:auto;gap:3px}
+.projectWarning{margin-top:12px;font-size:13px}
+.projectFacts .signal span{flex-shrink:1;overflow-wrap:anywhere;white-space:normal;text-align:right}.projectFacts .signal b{flex-shrink:0}
+@media(max-width:680px){#projects{padding:12px}#projects .alertTop{gap:6px}#projects .alertTop>span{order:3;width:100%}}
+
+/* City charter */
+#models,#govern{--badge:#ffcf65;display:flex;align-items:center;gap:6px;padding:0 9px;width:auto;white-space:nowrap;background:var(--badge);border:1px solid #162e3a;box-shadow:0 2px #0f242c,inset 0 2px #ffffff70;color:#173646;line-height:1.2;font-family:inherit;font-size:14px;font-weight:800}
+#govern[data-style="cautious"]{--badge:#b2dcfa}
+#govern[data-style="balanced"]{--badge:#99e3c2}
+#models i,#govern i{border:4px solid transparent;border-top-color:currentColor;transform:translateY(2px)}
+#models:hover:not(:disabled),#govern:hover:not(:disabled){filter:brightness(1.09)}
+#choices{display:grid;gap:10px;margin:16px 0}
+#choices button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;text-align:left;gap:12px;padding:14px 12px;border-radius:10px;border:1.5px solid #a3afa2;background:var(--paper);box-shadow:0 2px #c5cbbd;opacity:1}
+#choices button[aria-pressed=true]{background:#e5f3e5;border:2px solid var(--teal);box-shadow:0 2px var(--teal)}
+#choices button:enabled:hover{background:#fff3d2;border-color:#d5951e}
+#choices button>span{display:grid;place-items:center;width:34px;height:34px;background:#b2dcfa;border:1.5px solid var(--ink);border-radius:6px;box-shadow:0 2px var(--ink)}
+#choices [data-platform=balanced]>span{background:#99e3c2}
+#choices [data-platform=aggressive]>span{background:#ffcf65}
+#choices small{display:block;color:#43595f;font-weight:500;font-size:13px;margin-top:4px}
+#choices em{font-style:normal;font-size:13px;color:var(--teal)}
+#choices [aria-pressed=true] em{background:var(--teal);color:white;padding:2px 6px;border-radius:5px}
+.goalLine{background:#fff2cb;padding:10px 14px;margin:0 0 12px;border-radius:7px;font-size:14px}
+#styleNotice{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:40;width:max-content;max-width:94%;padding:10px 16px;border:2px solid #102834;border-radius:9px;color:#fff0bc;background:#203744;box-shadow:0 3px #0003}
+@media(min-width:941px) and (max-width:1080px){.bar{gap:8px}.mode{gap:7px}nav button{padding:0 8px}.brand{font-size:18px;gap:6px}}
+@media(max-width:680px){#models,#govern{font-size:12px;padding:0 6px;gap:4px}#govern svg{width:15px}.mode{gap:5px}#choices button{padding:10px 8px;gap:7px}#choices button b{font-size:14px}#detail{padding:18px}}
+@media(max-width:465px){.bar{position:relative}.mode #status{position:absolute;left:40px;top:34px;font-size:10px;background:none;border:none;line-height:12px;padding:0;gap:4px}#status:before{height:6px;width:6px}.brand small{visibility:hidden}.mode{margin-bottom:5px}}
+@media(max-width:335px){#govern svg{display:none}.brand{font-size:14px}}
+
+#models{--badge:#93ebd2}
+#models[data-model="deepseek"]{--badge:#bfd5ff}
+#choices button[data-model=qwen]>span{background:#93ebd2}
+#choices button[data-model=deepseek]>span,.guestBadge{background:#bfd5ff}
+#choices button[data-model]>span,.guestBadge{font:bold 17px Consolas,monospace}
+.guestBadge{display:grid;place-items:center;flex:0 0 40px;height:40px;border:2px solid var(--ink);border-radius:9px;box-shadow:0 2px var(--ink)}
+.guestLine .bubble{background:#eef4ff;border-color:#a3b6d2}
+.deskActions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
+.deskAction{font-weight:bold;border:1.5px solid var(--ink);border-radius:8px;background:#dce8f9;padding:10px 14px;box-shadow:0 2px var(--ink)}
+.deskAction.paid{background:#ffcf65}
+.deskAction:enabled:hover{filter:brightness(1.06)}
+.deskAction:disabled{opacity:.76;box-shadow:none}
+@media(min-width:941px) and (max-width:1160px){nav button{padding:0 6px}.mode{gap:6px}.bar{gap:6px}#status{padding:5px 6px;margin:0}.brand{font-size:17px;gap:5px}}
+@media(min-width:941px) and (max-width:1020px){nav button svg,#govern svg{display:none}}
+@media(max-width:540px){#govern svg{display:none}.brand{letter-spacing:0}.mode{gap:4px}#models,#govern{padding:0 5px;gap:4px}}
+@media(max-width:370px){.brand{font-size:14px}.mode{gap:3px}.brand #logo svg{width:25px}.mode #status{left:30px}#models,#govern{padding:0 4px;font-size:11px}}
+@media(max-width:340px){.brand #logo{display:none}.mode #status{left:0}}
+
+#goals{padding:0 12px;background:#bdebd5;font-weight:bold}
+#goals[hidden],#roadmap[hidden]{display:none}
+#roadmap{margin:19px 0 0;padding:16px 20px;background:var(--paper);border:2px solid var(--edge);border-radius:12px;box-shadow:0 3px var(--edge)}
+.routeTop,.routeFoot,.routeTrack>div:first-child,.routeStep{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.routeTop b{font-size:19px}.routeTop b span{color:#d77b27;font-size:23px}.routeTop>span,.routeTrack small,.routeStep small{font-size:13px;color:#506363}
+.routePair{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin:13px 0 14px}
+.routeTrack strong{font-size:14px;font-variant-numeric:tabular-nums}
+.rail{height:15px;background:#e2e6d8;border:2px solid var(--edge);margin:8px 0 4px;border-radius:4px;overflow:hidden}
+.rail i{display:block;height:100%;background:repeating-linear-gradient(90deg,#f5b547 0 13px,#db9730 13px 15px);box-shadow:inset 0 3px #fff5}
+.homes .rail i{background:repeating-linear-gradient(90deg,#4fb996 0 13px,#34967e 13px 15px)}
+.routeFoot{border-top:1px dashed #9daea6;padding-top:11px;font-size:14px;justify-content:flex-start}
+.routeFoot div{display:flex;gap:6px;flex-wrap:wrap}.routeFoot span{padding:3px 8px;border-radius:5px;font-size:13px;font-weight:700}
+.routeFoot .met{color:#12624f;background:#d3efdd}.routeFoot .todo{color:#844513;background:#ffedc3}
+.routeFoot button{margin-left:auto;height:32px;padding:0 12px;font-weight:bold}
+.routeSteps{border:1px solid #a3b5a9;border-radius:9px;overflow:hidden;margin:16px auto}
+.routeStep{padding:10px 14px;background:#f1f4e7;justify-content:flex-start}.routeStep+.routeStep{border-top:1px solid #c2cdbc}
+.routeStep span{min-width:46px;font-size:13px}.routeStep small{margin-left:auto}.routeStep.active{background:#bbe7d1}
+@media(max-width:760px){.routePair{grid-template-columns:1fr;gap:11px}#roadmap{padding:12px}.routeTop b{font-size:16px}.routeFoot{gap:9px}.goalTable td,.goalTable th{padding:5px 2px;font-size:12px}.routeStep{padding:8px}.routeTrack>div:first-child{gap:4px}.routeTrack strong{font-size:13px}}
+@media(max-width:440px){#goals{padding:0 7px}.controls{gap:5px;max-width:100%;flex-wrap:wrap;justify-content:flex-end}.controls .cta{padding:0 9px;margin-left:0}}
+</style></head>
+<body>
+<header><div class="wrap bar">
+ <div class="brand"><span id="logo"></span><div>城市议事厅<small>CS2 CITY HALL</small></div></div>
+ <nav aria-label="工作区">
+ <button data-page="hall" class="here">议事大厅</button>
+ <button data-page="ledger">会议记录</button>
+ <button data-page="skills">实测技能</button>
+ </nav>
+ <div class="mode"><span id="status"></span><button id="models" aria-haspopup="dialog" disabled>模型</button><button id="govern" aria-haspopup="dialog" disabled>执政风格</button><button id="sound" title="开启提示音" aria-label="开启提示音"></button><button id="help" title="了解市政厅" aria-label="了解市政厅">?</button></div>
+</div></header>
+<main class="wrap" id="main">
+<section id="hall">
+ <div class="top">
+ <div class="topic"><span id="turn"></span><h1 id="subject"></h1></div>
+ <div class="controls"><button id="goals" hidden aria-haspopup="dialog">发展目标</button><button id="older" aria-label="上一轮" title="上一轮"></button><button id="newer" aria-label="下一轮" title="下一轮"></button><button id="play" class="cta"></button></div>
+ </div>
+ <div class="stats" id="stats"></div>
+ <div class="grid">
+  <div class="stage">
+   <div id="room"><canvas aria-label="市长与各局局长围坐在城市沙盘前" id="scene" width="400" height="222"></canvas><div id="cast"></div></div>
+   <div id="speech" aria-live="polite"></div>
+  </div>
+  <aside class="board">
+   <div class="boardtop"><h2 id="boardtitle"></h2><span id="count"></span></div>
+   <div id="proposals"></div>
+   <button id="insights"></button>
+  </aside>
+ </div>
+ <section id="roadmap" class="paper" aria-label="城市发展路线图" hidden></section>
+ <section id="projects" class="paper" hidden aria-label="市政项目"></section>
+ <section class="alerts paper" id="alerts" hidden aria-label="全市警报与分工"></section>
+ <section id="market" hidden aria-label="市场需求与指标分工" class="paper"></section>
+ <section class="minutes" id="minutes" aria-label="会议对话">
+  <div class="chathead">
+   <h2><span id="talkIcon"></span>会议对话</h2><span id="talkStatus"></span>
+   <div class="switch"><button id="thisRound" aria-pressed="true">本轮</button><button id="allRounds" aria-pressed="false">全部</button></div>
+   <button id="expandChat" title="展开对话" aria-label="展开对话">⤢</button>
+  </div>
+  <div id="chatlog" role="log" aria-live="polite" tabindex="0" aria-label="发言时间线"></div>
+  <div class="chatfoot"><span id="chatNote"></span><button id="catchUp">↓ 最新发言</button></div>
+ </section>
+ <div class="bottom"><span id="legend"></span><span id="countinfo"></span></div>
+</section>
+<section id="ledger" hidden></section><section id="skills" hidden></section>
+<section id="blank" hidden><h1>等待市长召集会议</h1><p>市长取得城市读数并发出推进请求后，这里会显示第一场会议。</p></section>
+</main>
+<div id="styleNotice" role="status" hidden></div>
+<dialog id="sheet"><button id="close" aria-label="关闭">×</button><div id="detail"></div></dialog>
+<script>
+"use strict";
+const initial={"city": "AIRI-Council", "mode": "demo", "version": 1, "limit": null, "calls": 0, "meetings": [{"id": 22, "time": "22:01:36", "hours": 2, "action": "供电预算 55%", "subject": "供电预算，还要再降吗？", "before": {"population": 254, "cash": 149291, "balance": -21367, "loan": 0, "upkeep": 80512, "tax": 58870, "powerNeed": 22201, "powerServed": 22201, "shortages": []}, "after": {"population": 253, "cash": 147442, "balance": -24299, "loan": 0, "upkeep": 79887, "tax": 55263, "powerNeed": 21312, "powerServed": 21312, "shortages": []}, "advisors": {"finance": {"status": "ready", "stance": "暂缓", "title": "先算清真正省了多少", "advice": "维护费只省了 625，税收却少了 3,607。先逐项核对税基，不要把全部损失归在电费上。", "check": "下一次核对总税收、维护费和月结余。"}, "planning": {"status": "ready", "stance": "建议", "title": "先看居民为什么搬走", "advice": "人口从 254 降到 253。只少一名居民，解释不了全部税收波动，先查空置住宅和就业。", "check": "比较迁入迁出、住宅入住和空缺岗位。"}, "utility": {"status": "ready", "stance": "支持", "title": "供电达标，维持现状", "advice": "当前用电需求 21,312，全数得到满足。暂时维持 55%，同时留意风力变化和街区停电。", "check": "若出现真实供电缺口，优先恢复预算。"}, "audit": {"status": "ready", "stance": "复核", "title": "再看一次，别急着归因", "advice": "月赤字扩大 2,932。只有一次读数，还看不出变化能否持续，先不要叠加另一个调整。", "check": "同一设置下复测，人口与收支都要看。"}, "market": {"status": "ready", "stance": "建议", "title": "优先核查低密住宅用地", "advice": "低密住宅需求比上次高 6 点。请发展局先检查已划地块，核对通勤后再决定是否扩区。", "check": "复查用地占用、迁入和缺工。"}, "economy": {"status": "ready", "stance": "建议", "title": "先查哪些岗位招不到人", "advice": "就业缺口要按学历拆开。建议发展局先核住宅到厂区的通勤条件。", "check": "对照缺工警报与各类岗位空缺。"}, "welfare": {"status": "ready", "stance": "建议", "title": "排查住宅附近的噪声", "advice": "希望交通局协查货运路线，先找受影响街区。", "check": "核实局部噪声警报和迁出人数。"}, "sanitation": {"status": "ready", "stance": "复核", "title": "核对清运车能否到达", "advice": "垃圾产量本身说明不了是否堆积。先查警报与道路连接。", "check": "在相同街区复查垃圾警报。"}, "transport": {"status": "ready", "stance": "支持", "title": "核实通勤和清运共用的路段", "advice": "同意民生局先定位噪声。请先核实道路和实际受影响的住宅范围。", "check": "检查通达与通勤变化。"}, "services": {"status": "ready", "stance": "暂缓", "title": "先确认消防和医疗覆盖", "advice": "建议先盘点可达的消防医疗服务和预算，再考虑新设施。", "check": "核实响应范围。"}}, "skills": [{"id": "example-treasury", "skill": "cs2-treasury", "tip": "同阶段最近 8 次推进 6–8 小时，均未记录其他改动，现金都减少且仍有赤字。连续两次亏损，应先查税基和维护费，设定复查条件。"}], "phase": "done", "adopted": ["finance", "utility", "audit"], "delivered": true, "resolution": "维持 55% 的供电预算，先查税收为什么下滑。下次复测如有供电缺口，优先恢复预算。", "checks": ["首读未达到维护目标。维护费下降 625，月结余反而减少 2,932。", "暂不写入成功经验，等待下一次可比读数。"], "events": ["供电预算调至 55%", "推进 2 个游戏小时", "登记维护费预测"], "sample": "", "cabinet": 3, "coverage": {"get_demand": 22, "get_labor": 22, "Wellbeing": 21, "list_notifications": 22, "baseline": 22}, "demand": {"turn": 22, "values": {"low": 100, "medium": 85, "high": 60, "commercial": 56, "industrial": 9, "office": 42, "storage": 0}}, "previousDemand": {"turn": 21, "values": {"low": 94, "medium": 85, "high": 57, "commercial": 64, "industrial": 10, "office": 42, "storage": 0}}, "alerts": {"turn": 22, "at": "22:01:36", "filtered": false, "total": 8, "items": [{"dept": "economy", "label": "缺初级工人", "count": 5}, {"dept": "sanitation", "label": "垃圾堆积", "count": 2}, {"dept": "welfare", "label": "噪声污染", "count": 1}]}, "projects": [{"id": 1, "key": "住房", "title": "核查住宅沿街空地", "state": "open", "start": 21, "base": 254, "baseAt": 21, "value": 253, "readAt": 22, "writes": 0}, {"id": 2, "key": "清运", "title": "打通堆积路段的清运路线", "state": "open", "start": 21, "base": 3, "baseAt": 21, "value": 2, "readAt": 22, "writes": 1, "lastWrite": 22, "verb": "网络施工", "mixedAt": 22}, {"id": 3, "key": "财政", "title": "复核供电预算能否节约开支", "state": "closed", "start": 21, "end": 22, "base": -21367, "baseAt": 21, "value": -24299, "readAt": 22, "writes": 1, "lastWrite": 22, "verb": "预算调整", "mixedAt": 22}]}, {"id": 21, "time": "21:58:19", "hours": 6, "action": "观察城市变化", "subject": "赤字缩小，城市就好转了吗？", "before": {"population": 260, "cash": 155665, "balance": -27123, "loan": 0, "shortages": []}, "after": {"population": 254, "cash": 149291, "balance": -21367, "loan": 0, "shortages": []}, "advisors": {"finance": {"status": "ready", "stance": "建议", "title": "给现金留一条安全线", "advice": "月赤字缩小了 5,756，现金却又少了 6,374。继续等之前，先盘点经常支出。", "check": "对比下一次现金和月结余。"}, "planning": {"status": "ready", "stance": "建议", "title": "去住宅区查一查", "advice": "这段时间少了 6 位居民，先查迁出原因和空置房，不要急着铺新路。", "check": "复查人口和税基。"}, "utility": {"status": "idle"}, "audit": {"status": "ready", "stance": "暂缓", "title": "这次回升还不算复苏", "advice": "过去八次长等待都在消耗现金。直接再等一轮，未必能验证任何新假设。", "check": "先提出明确的停止条件。"}}, "skills": [{"id": "example-treasury", "skill": "cs2-treasury", "tip": "同阶段最近 8 次推进 6–8 小时，均未记录其他改动，现金都减少且仍有赤字。连续两次亏损，应先查税基和维护费，设定复查条件。"}], "phase": "done", "adopted": ["planning", "audit"], "delivered": true, "resolution": "先查住宅空置和经常支出，不再连续长等。下一项预算试验只调整一个变量。", "checks": ["这段没有已记录的改动。收入变化不能归因于某项政策。"], "events": ["推进 6 个游戏小时", "长等待风险提示已更新"], "sample": ""}], "roadmap": {"target": 500, "upcoming": 800, "current": {"population": 253, "cash": 147442, "balance": -24299, "loan": 0, "upkeep": 79887, "tax": 55263, "powerNeed": 21312, "powerServed": 21312, "shortages": []}, "at": "2026-12-17 22:01:36", "streak": 0, "required": 3, "earned": [], "level": {"level": 4, "next": 5, "xp": 8800, "base": 7000, "threshold": 12000}, "recent": [{"population": 253, "balance": -24297, "at": "2026-12-17 22:01:36", "ok": false}]}};
+// Original low-resolution sprites, scenery and tabletop model. All coordinates in art pixels.
+const art=(()=>{
+const W=400,H=222, ink='#212f40', white='#fff8d8', wood='#995039',lite='#f4b45d',dark='#593641';
+const oldPos={finance:[43,111],planning:[111,93],mayor:[200,84],utility:[289,93],audit:[357,111]};
+const councilPos={finance:[32,94],economy:[91,79],planning:[150,72],mayor:[211,68],utility:[282,79],audit:[362,94],
+ welfare:[39,164],sanitation:[108,149],transport:[292,149],services:[361,164]};
+const marketPos={...councilPos,finance:[30,93],economy:[86,81],planning:[142,75],mayor:[200,70],market:[258,75],utility:[314,81],audit:[370,93]};
+let pos=oldPos;
+function arrange(expanded){
+ const next=expanded===3?marketPos:expanded?councilPos:oldPos;
+ if(next!==pos){pos=next;bg=fg=null}
+ return pos
+}
+let g;
+const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+function box(x,y,w,h,c,b=ink,t=1){r(x,y,w,h,b);r(x+t,y+t,w-2*t,h-2*t,c)}
+function rect(x,y,w,h,c,t=2){r(x+t,y,w-2*t,h,c);r(x,y+t,w,h-2*t,c)}
+function oval(x,y,rx,ry,c){for(let j=-ry;j<=ry;j++){let dx=Math.round(rx*Math.sqrt(1-j*j/(ry*ry)));r(x-dx,y+j,dx*2+1,1,c)}}
+function ln(x,y,X,Y,c,n=1){let l=Math.max(Math.abs(X-x),Math.abs(Y-y),1);for(let i=0;i<=l;i++)r(x+(X-x)*i/l,y+(Y-y)*i/l,n,n,c)}
+function poly(p,c){for(let j=Math.min(...p.map(a=>a[1]));j<Math.max(...p.map(a=>a[1]));j++){
+ const xs=[];for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length];if((a[1]<=j&&b[1]>j)||(b[1]<=j&&a[1]>j))xs.push(Math.round(a[0]+(b[0]-a[0])*(j-a[1])/(b[1]-a[1])))}
+ xs.sort((a,b)=>a-b);for(let i=1;i<xs.length;i+=2)r(xs[i-1],j,xs[i]-xs[i-1]+1,1,c)
+}}
+function shine(x,y,c){r(x-2,y,5,1,c);r(x,y-2,1,5,c)}
+function face(id,x,y,blink=false){
+ const mayor=id==='mayor', fin=id==='finance', plan=id==='planning', util=id==='utility',audit=id==='audit';
+ const [coat,shirt,hair,hl,skin,shade]={
+ finance:['#218574','#76c9a1','#6c3732','#b85a38','#ffdcaa','#ef9966'],
+ planning:['#35689b','#70b8d0','#283c51','#496079','#f3b47d','#d77650'],
+ mayor:['#274864','#47769b','#242c40','#444e67','#ffda9d','#e89865'],
+ utility:['#d76535','#ffb13a','#603731','#824836','#c9875d','#a6543f'],
+ market:['#14786f','#69cda0','#592e3c','#b85845','#ffd5a2','#d78665'],
+ economy:['#704432','#daa352','#332a31','#6a4040','#e9b387','#c87b52'],
+ welfare:['#bc4367','#ff98a2','#512642','#963f5b','#ffd6a8','#e88a6f'],
+ sanitation:['#36805a','#9fc94e','#253733','#497155','#df9b69','#bf6246'],
+ transport:['#254985','#618ee7','#242d38','#475466','#ffce92','#e48958'],
+ services:['#389da2','#acedef','#704133','#ab6448','#ffdcbd','#ea9c73'],
+ audit:['#745597','#ad88cb','#493657','#71567c','#ffdebb','#ea947d']
+ }[id];
+ g.save();g.translate(x,y);
+ // jackets, collars and sleeves
+ rect(-20,10,40,23,ink,5);rect(-18,12,36,20,coat,4);
+ rect(-16,13,32,9,shirt,4);r(-11,16,22,16,coat);
+ poly([[-10,12],[10,12],[0,30]],white);poly([[-4,16],[4,16],[2,19],[4,26],[0,30],[-4,26],[-2,19]],mayor?'#de5247':fin?'#e99030':coat);
+ if(util){for(let k of [-12,9]){r(k,14,4,16,'#ffe355');r(k,22,4,3,white)}}
+ if(mayor){r(10,18,4,5,'#eb972b');r(10,18,4,3,'#ffe47b');r(11,19,2,1,white)}
+ if(fin){oval(7,-20,10,9,ink);oval(7,-20,8,7,hair);r(4,-26,6,2,hl);r(1,-18,13,3,'#fac33f')}
+ if(audit||fin){rect(-19,-12,38,29,ink,4);rect(-17,-12,34,28,hair,4)}
+ rect(-17,-16,34,28,ink,5);rect(-19,-11,38,15,ink);rect(-14,-19,28,27,ink,4);
+ rect(-12,6,24,10,ink,4);r(-7,14,14,3,ink);
+ rect(-17,-12,34,21,hair,4);rect(-13,-17,26,21,hair);
+ rect(-15,-8,30,19,shade,3);rect(-12,4,24,10,shade,3);r(-6,13,12,2,shade);
+ for(let a of [-1,1]){rect(17*a-3,0,6,8,ink);r(17*a-1,2,3,4,shade)}
+ rect(-13,-8,26,17,skin,2);rect(-11,1,22,11,skin,3);r(-7,11,14,2,skin);
+ if(!util){
+  r(-15,-13,29,5,hair);r(-12,-16,23,3,hair);
+  if(audit){r(-14,-9,28,5,hair);r(-13,-4,7,2,hair);r(3,-5,11,2,hair);r(-16,-5,3,18,hair);r(14,-6,3,20,hair);r(-13,-12,17,3,hl);r(5,-12,4,3,hl);r(8,-6,6,2,'#ffcc61');r(10,-8,2,6,'#ffcc61')}
+  else {
+   poly([[-16,-12],[10,-15],[3,-9],[-7,-3],[-11,-3],[-14,2]],hair);
+   poly([[3,-14],[14,-12],[15,1],[10,-5]],hair);
+   rect(-9,-20,16,8,ink,2);r(-8,-18,15,6,hair);
+   r(-10,-14,12,3,hl);r(-13,-12,5,3,hl);r(3,-14,4,2,hl);
+   if(plan){r(-12,-20,7,4,ink);r(-14,-21,5,2,ink);r(-5,-9,14,3,hair)}
+   if(mayor){r(-12,-18,16,4,hair);r(-15,-17,5,3,ink);r(-14,-14,7,3,hl);r(-9,-16,10,2,hl);r(7,-12,5,2,hl)}
+  }
+ }else{
+  rect(-18,-20,36,16,ink,5);rect(-14,-23,28,12,ink,4);rect(-16,-18,32,12,'#eda126',3);
+  rect(-12,-21,24,14,'#ffd452',2);r(-11,-18,6,3,white);
+  box(-4,-24,9,18,'#ffc534','#9f5b28');r(-2,-22,2,14,'#fff095');
+  rect(-21,-9,42,6,ink);r(-19,-8,38,3,'#ffb627');r(-16,-8,27,1,'#fff193');
+  r(-2,-18,5,6,'#fff4bb');r(0,-17,1,4,'#eb7732')
+ }
+ if(id==='welfare'){
+  rect(-17,-12,35,5,'#f9889b');oval(-13,-12,4,4,'#ffcf64');r(-14,-13,3,3,white);
+  for(let x of [-17,15])rect(x,5,4,11,hair,1);
+ }
+ if(id==='services'){
+  rect(-13,-22,26,13,ink,3);rect(-11,-21,22,10,white,2);r(-1,-20,3,8,'#d34941');r(-4,-18,9,3,'#d34941')
+ }
+ if(id==='transport'||id==='sanitation'){
+  rect(-18,-21,36,14,ink,4);rect(-16,-19,32,10,coat,3);r(-16,-13,32,3,shirt);box(-18,-10,38,4,coat);r(-3,-18,6,5,'#fcda6b');
+  if(id==='sanitation'){r(-15,16,4,9,'#efea74');r(11,16,4,9,'#efea74')}
+ }
+ if(id==='market'){
+   rect(-17,-21,30,7,ink,2);r(-15,-20,27,6,'#1d8f7b');r(-12,-19,12,2,'#80dbaa');
+   r(-17,-15,32,3,'#115257');r(6,-16,2,3,'#f4cc4f');r(9,-18,2,5,'#ffe583');r(12,-20,2,7,'#ffbd49');
+   r(-13,16,4,3,'#ffc548');r(-12,15,2,5,'#ffed9d')
+ }
+ if(id==='economy'){
+   r(-15,-14,6,10,'#d4d6b7');r(12,-12,4,9,'#d4d6b7');r(-9,9,7,3,hair);r(2,9,7,3,hair);
+ }
+ for(let a of [-1,1]){
+  const k=7*a;
+  r(k-3,-2,5,1,hair);
+  r(k-2,blink?4:1,4,blink?1:6,ink);if(!blink)r(k-1,1,1,2,'#fffde0');
+  r(k-3,7,6,2,util?'#b9563d':'#ef8967');
+  if(fin||plan||id==='economy'||id==='market'){let frame=fin?'#7d412c':ink;
+   r(k-6,-1,12,2,frame);r(k-6,1,2,5,frame);r(k+4,1,2,5,frame);r(k-4,6,8,2,frame);r(k-4,1,2,1,white);r(-2,1,4,2,frame)}
+ }
+ if(fin){r(-18,6,3,4,'#ffcf42');r(16,6,3,4,'#ffcf42')}
+ if(util){r(-6,9,12,3,hair);r(-8,10,3,3,hair);r(5,10,3,3,hair);r(-3,11,6,1,white)}
+ else {r(-2,10,4,1,'#873e3b');if(!audit){r(-3,9,1,1,'#873e3b');r(2,9,1,1,'#873e3b')}}
+ g.restore()
+}
+function chair(x,y){rect(x-24,y-14,48,55,dark,5);rect(x-22,y-12,44,51,'#ab643e',5);rect(x-20,y-11,40,50,'#24424b',5);rect(x-19,y-10,38,47,'#357378',5);r(x-15,y-9,30,2,'#5f9890')}
+function tree(x,y,s){r(x-1,y,3,s,'#664535');oval(x,y,s,s+2,'#315c54');oval(x-1,y-2,s-1,s,'#4f9462');oval(x-2,y-4,s-3,s-3,'#a9c357')}
+function plant(x,y){
+ const leaf=['#305946','#43815d','#83a950','#a5c95b'];
+ for(let i=0;i<9;i++){
+ let a=x+Math.round(Math.sin(i*4.1)*(i%2?19:13)),b=y-17-Math.round(Math.cos(i*3.4)*12)-i*2;
+ ln(x,y,a,b,'#235447',2);oval(a,b,6,9,leaf[i%3]);r(a-2,b-5,2,5,leaf[i%3+1]);r(a,b,2,8,'#356146')
+ }
+ box(x-10,y,21,21,'#d2623f',dark,2);r(x-7,y+4,5,13,'#f39853');box(x-12,y-2,25,7,'#ffae66',dark,2)
+}
+function backdrop(){
+ r(0,0,W,H,'#ffd693');
+ for(let x=0;x<W;x+=9)r(x,0,1,147,'#eebc7c');
+ // Lights over timber panelling
+ r(0,0,400,10,dark);r(0,1,400,6,wood);r(0,8,400,2,'#b76d3b');r(0,9,400,1,lite);
+ r(0,92,400,62,'#753e35');for(let i=0;i<400;i+=17){box(i,96,17,50,'#b66a3d','#713d32');r(i+2,98,2,42,'#df8f49')}
+ r(0,92,400,3,'#f2ab5a');
+ // Bay window with a coastal skyline
+ box(46,0,308,101,'#72c6dc',dark,3);
+ for(let i=0;i<8;i++)r(49,14+i*9,302,9,['#78c9df','#85d4e4','#92dbe7','#a1e2e9','#b3e9e7','#c4eee3','#d6f3e0','#ffefc1'][i]);
+ oval(263,31,15,15,'#ffe193');oval(263,31,12,12,'#fff3b2');
+ for(let [x,y] of [[74,34],[121,20],[176,39],[234,16],[299,43],[326,23]]){
+   rect(x-17,y,35,4,'#d9f1e9');rect(x-8,y-3,21,5,'#fff8dc');rect(x-4,y-5,11,5,'#fff8dc')
+ }
+ for(let i=0;i<21;i++){
+  let x=47+i*15,y=45+(i*17)%27;
+  r(x,y,14,89-y,'#82b4c3');r(x,y,3,90-y,'#a7d2cf');r(x+5,y-4,5,4,'#90bcc3')
+ }
+ for(let i=0;i<16;i++){
+  const x=49+19*i, y=46+(i*13)%29, c=['#47919e','#668fa7','#65959b','#458a9a'][i%4];
+  if(i===4||i===13){r(x+8,y-20,1,20,c);r(x+5,y-9,7,11,c)}
+  r(x,y,17,90-y,c);r(x,y,4,89-y,'#97c9c1');r(x,y,17,2,'#bee0ce');
+  for(let k=y+5;k<86;k+=5)for(let j=x+6;j<x+16;j+=4)r(j,k,2,2,(k+j)%3?'#a0d5cc':'#ffe297')
+ }
+ for(let i=50;i<355;i+=6)oval(i,89,6,6+i%7,i%4?'#55997a':'#87b764');
+ for(let x of [79,147,183,217,253,321]){r(x-2,0,5,98,dark);r(x-1,1,2,95,'#bd7352')}
+ r(49,26,302,4,dark);r(49,27,302,1,'#e2955e');
+ for(let x of [46,111,289,351]){box(x-4,0,11,99,'#a65b36',dark,2);r(x-1,1,3,96,lite)}
+ box(40,94,320,8,lite,dark,2);r(43,96,313,2,'#ffda88');
+ for(let j of [0,1]){
+  g.save();if(j){g.translate(400,0);g.scale(-1,1)}
+  // curtains
+  poly([[32,0],[85,0],[69,38],[52,66],[65,119],[26,119]],'#243e4b');
+  poly([[34,0],[81,0],[65,36],[49,68],[59,116],[28,116]],'#237578');
+  poly([[37,0],[69,0],[55,44],[46,61],[50,112],[35,112]],'#369590');
+  poly([[42,0],[57,0],[43,49]],'#55b2a1');poly([[62,0],[68,0],[51,49]],'#236069');
+  box(31,59,23,7,'#ef9c38',dark);r(33,60,18,2,'#ffe48e');r(53,63,2,11,lite);r(52,72,4,5,'#ffce62');
+  r(0,0,12,136,wood);r(1,0,5,128,'#ad673d');r(9,0,2,128,dark);
+  // wall sconce
+  box(15,34,10,19,'#a56c38',dark);box(14,25,13,16,'#fff0a2',dark,2);r(17,27,5,11,'#fff9d6');box(12,23,17,5,lite,dark);r(19,18,3,5,dark);r(19,41,3,7,lite);
+  g.restore()
+ }
+ // municipal pennant, clock
+ poly([[174,0],[225,0],[225,41],[200,56],[174,41]],dark);
+ poly([[176,0],[223,0],[223,39],[200,53],[176,39]],'#efad4a');
+ poly([[178,0],[221,0],[221,37],[200,50],[178,37]],'#1e6671');
+ r(176,2,47,4,'#ffcb5d');r(181,7,1,30,'#6ca59b');r(217,7,1,30,'#6ca59b');
+ oval(200,25,16,16,dark);oval(200,25,15,15,'#ec9e35');oval(200,25,13,13,'#fff5c9');
+ for(let i=0;i<12;i++)r(199+11*Math.cos(i*Math.PI/6),24+11*Math.sin(i*Math.PI/6),2,2,'#70473b');
+ ln(200,25,194,21,ink,2);ln(200,25,208,20,ink,1);r(199,24,3,3,'#cd5f35');
+ // parquet
+ for(let j=0;j<8;j++)for(let i=-1;i<10;i++){
+  let x=47*i+(j%2)*23,y=145+j*10;box(x,y,48,11,(j+i)%3?'#bd7043':'#aa593d','#8b4b36');r(x+1,y+1,45,1,'#e6904a');r(x+4,y+4,13,1,'#985138')
+ }
+ plant(17,117);plant(383,117);
+ for(const [x,y] of Object.values(pos))if(y<125)chair(x,y);
+}
+
+function desk(){
+ // curved oak dais
+ for(const [y,h,c] of [[208,89,dark],[203,88,'#774337'],[195,89,'#945135']])oval(200,y,192,h,c);
+ for(let i=15;i<385;i+=15){r(i,154,2,61,'#693a30');r(i+2,154,1,61,'#d38147')}
+
+ for(const [depth,c] of [[14,ink],[12,'#8f4933'],[9,'#c26b3c'],[6,'#f4ad51'],[3,'#753e32'],[1,'#ffdc88'],[0,'#ffbb65']]){
+  for(let i=5;i<=395;i++){
+   let v=(i-200)/196, top=108+Math.round(56*(1-Math.sqrt(1-v*v)));
+   let bottom=161+Math.round(80*Math.sqrt(1-v*v));
+   r(i,top+depth,1,bottom-top,c)
+  }
+ }
+ for(let y=109;y<222;y++){
+  let left=200-Math.min(194,Math.round(Math.sqrt(Math.max(0,1-((y-164)/(y<164?56:80))**2))*196));
+  if(y%11===0)r(left,y,400-2*left,1,'#e79a53');
+  for(let x=left+7+(y*17)%33;x<388-left;x+=42)if((x+y)%4===0)r(x,y,6+y%7,1,'#f0a357');
+  r(left,y,2,1,'#9b5031');r(left+2,y,4,1,'#ffe4a2');r(398-left,y,2,1,'#9b5031');r(394-left,y,4,1,'#ffe4a2')
+ }
+}
+function hands(){
+ // desktop pads and hands
+ for(let [id,[x,y]] of Object.entries(pos)){
+   let Y=y+25;
+   oval(x,Y+2,28,4,'#ce8240');
+   for(let a of [-1,1]){let u=x+a*16;rect(u-6,Y-5,12,8,ink);rect(u-4,Y-4,9,6,'#ffd29a');r(u-3,Y,6,2,'#df9564')}
+   box(x-22,Y+2,44,14,'#a56332','#562e2d',2);r(x-21,Y+3,42,1,'#ecaf5c')
+ }
+}
+function papers(x,y){
+ box(x+2,y-2,23,14,'#f2e7bf','#a2673c');box(x,y,22,14,'#fff5d2','#ad7248');r(x+3,y+3,10,2,'#658e9a');for(let i=0;i<3;i++)r(x+3,y+7+i*2,14-i%2*3,1,'#a2b5a5');ln(x+12,y+12,x+21,y+3,'#c06031',2);ln(x+12,y+11,x+20,y+3,'#e8a537')
+}
+function mug(x,y,c){
+ oval(x+1,y+4,8,3,'#c2753c');box(x+4,y-4,6,7,white,dark);r(x+6,y-2,2,3,'#ed9957');box(x-5,y-6,11,11,c,dark);r(x-4,y-5,2,8,white);oval(x,y-6,5,2,white);r(x-3,y-6,7,2,'#624334')
+}
+function house(x,y,w,h,c,roof){
+ r(x+1,y-2,w+3,4,'#50917c');box(x,y-h,w,h+1,c,'#2d5055');r(x+2,y-h+1,2,h-1,'#ffedb3');r(x+w-4,y-h+1,3,h-1,'#987760');
+ for(let j=4;j<h-2;j+=5)for(let k=3;k<w-3;k+=4)r(x+k,y-h+j,2,3,'#397389');
+ r(x+Math.floor(w/2)-1,y-4,3,5,'#3f5058');
+ box(x-1,y-h-3,w+2,5,roof,'#334153');r(x+1,y-h-2,w-4,1,'#ffe3a5')
+}
+function model(t){
+ poly([[105,183],[197,150],[298,183],[209,222],[105,193]],'#a95f35');
+ poly([[105,179],[197,150],[294,179],[294,186],[204,221],[105,186]],ink);
+ poly([[108,177],[199,152],[291,177],[291,185],[204,218],[108,185]],'#47879d');
+ poly([[105,178],[198,143],[294,178],[204,214]],'#fff3c7');
+ poly([[110,178],[199,146],[289,178],[204,211]],'#59b6bf');
+ poly([[122,176],[200,149],[276,178],[204,206]],'#99bf73');
+ poly([[144,185],[201,161],[243,176],[240,186],[207,200]],'#50976c');
+ ln(134,176,209,202,'#ffeda5',3);ln(209,202,264,178,'#ffeda5',3);
+ poly([[142,176],[182,166],[224,180],[251,171],[261,175],[225,191],[183,175],[151,183]],'#95e0df');
+ for(let p of [[155,172,5],[163,171,6],[240,171,6],[252,177,4],[225,191,5],[203,194,4],[165,183,4],[235,186,4]])tree(...p);
+ house(173,173,13,17,'#dbebcf','#4e7797');house(213,171,16,23,'#ffd578','#cd5140');house(207,178,13,12,'#d7eef2','#4b8099');house(180,181,15,10,'#fff0b1','#ea6351');
+ house(191,171,16,30,'#acddea','#317693');r(198,131,2,9,ink);r(200,131,7,4,'#eb5842');
+ house(192,191,13,10,'#fff4cc','#db5742');house(221,183,11,8,'#ffcc70','#b34f39');
+ r(147,155,2,22,white);r(149,155,1,22,'#47676d');r(144,176,9,2,'#41655b');
+ for(let a=0;a<3;a++){let q=t/1500+a*2*Math.PI/3;ln(148,154,148+Math.cos(q)*13,154+Math.sin(q)*13,white,2)}
+ rect(146,152,5,5,'#4797ae',1);r(147,153,3,3,white);
+}
+let bg,fg;
+function layer(fn){let c=document.createElement('canvas');c.width=W;c.height=H;g=c.getContext('2d');fn();return c}
+function draw(canvas,t,selected){
+ if(!bg&&pos!==oldPos){
+  bg=layer(()=>{backdrop();desk();for(const [x,y] of Object.values(pos))if(y>=125)chair(x,y)});
+  fg=layer(()=>{hands();papers(89,196);papers(291,200);mug(133,203,'#be412a');mug(267,204,'#477fa1');mug(170,122,white);mug(227,122,'#57926b')})
+ }
+ if(!bg){bg=layer(()=>{backdrop();desk()});fg=layer(()=>{hands();papers(45,179);papers(85,150);papers(296,149);papers(322,186);mug(79,184,'#e64836');mug(325,164,'#4e9a98');mug(274,153,'#e6efca');mug(126,148,'#cdf0db');
+  box(93,187,29,20,'#56838b',ink,2);r(97,190,20,5,'#d8e6ba');for(let i=0;i<4;i++)for(let k=0;k<2;k++)r(97+6*i,197+4*k,4,3,i==3?'#ffc759':'#f3ebce');
+  for(let i=0;i<3;i++){box(282+i,195-i*5,29,6,['#b85c36','#287a76','#c0393a'][i],dark);r(286+i,196-i*5,24,3,'#ffefc9')}
+  box(246,133,18,8,'#6e4137',dark);r(248,135,14,3,'#efa343');ln(247,127,260,135,dark,3);box(241,121,10,11,'#bc743d',dark);r(243,123,6,2,'#ffc458')
+ })}
+ g=canvas.getContext('2d');g.drawImage(bg,0,0);
+ let n=0;
+ for(let [id,[x,y]] of Object.entries(pos)){
+  let phase=t+n++*910;
+  let bob=Math.sin(phase/440)>(selected===id?0:.72)?-1:0;
+  g.save();g.beginPath();g.rect(x-24,y-31,48,57);g.clip();
+  face(id,x,y+bob,phase%4600<160);g.restore();
+ }
+ g.drawImage(fg,0,0);
+ if(pos!==oldPos){g.save();g.translate(63,59);g.scale(.69,.69);model(t);g.restore()}else model(t);
+ if(pos[selected]){let [x,y]=pos[selected];y-=selected==='mayor'?29:34;
+  if(selected==='mayor'){shine(x-27,63+Math.round(Math.sin(t/450)),white);shine(x+26,66,'#fff28a')}
+  else {y+=Math.round(Math.sin(t/380)*1.5);poly([[x-7,y-4],[x+7,y-4],[x,y+4]],ink);poly([[x-4,y-3],[x+4,y-3],[x,y+1]],'#ffdd4f')}
+ }
+ for(let i=0;i<5;i++){let k=(Math.floor(t/730)+i)%9;if(k===0)shine(72+i*65,34+i*9,'#ffffdf')}
+}
+function portrait(canvas,id){
+ canvas.width=52;canvas.height=54;g=canvas.getContext('2d');face(id,26,27)
+}
+return {arrange,draw,portrait}
+})();
+
+// Render reported statements and facts only. No inference from hidden model output.
+let fullHistory=!initial,scrollSession='',flowStamp='',stickyChat=true;
+function statements(m){
+ const entries=[];
+ const post=(role,time,title,body,extra='')=>entries.push({role,time,title,body,extra,name:deptName(role,m)});
+ post('',m.time,'第 '+m.id+' 轮 · '+(Object.hasOwn(desks,m.model)?desks[m.model]+' · ':'')+m.action,'推进 '+m.hours+' 个游戏小时');
+ const speakers=Object.entries(m.advisors).filter(([,a])=>a.status==='ready').sort((a,b)=>(a[1].seconds||0)-(b[1].seconds||0));
+ for(const [k,a] of speakers){
+  post(k,a.at||(a.seconds!=null?'+'+a.seconds+' 秒':''),a.stance,a.advice,a.check?'复查 · '+a.check:'');
+ }
+ const failed=Object.entries(m.advisors).filter(([,a])=>!a.late&&['error','expired','capped'].includes(a.status));
+ if(failed.length)post('','','简报状态',failed.map(([k,v])=>deptName(k,m)+' · '+(v.category==='incomplete'?'回复未完整返回':statusLabels[v.status])).join('　'));
+ if(m.after){
+  const d=k=>diff(m.after[k]-m.before[k]);
+  post('',m.readAt||'','读数更新','人口 '+d('population')+'　资金 '+d('cash')+'　月结余 '+d('balance'));
+ }
+ let later=(m.events||[]).map((t,i)=>({time:m.eventTimes?.[i]||'',text:t}));
+ for(const [k,a] of Object.entries(m.advisors))if(a.late)later.push({role:k,time:a.at,text:a.advice,check:a.check});
+ if(m.expert)later.push({time:m.expert.at,guest:m.expert});
+ if(m.resolution)later.push({time:m.decidedAt||'',verdict:true,text:m.resolution});
+ const relative=t=>t?(t<m.time?'1':'0')+t:'';
+ later.sort((a,b)=>relative(a.time).localeCompare(relative(b.time)));
+ for(const v of later){
+  if(v.guest){
+   const g=v.guest;
+   entries.push({role:'expert',time:v.time,title:'DeepSeek · 特邀专家',body:g.status==='ready'?g.advice:g.status==='working'?'正在咨询…':'本次未收到有效建议，未重试。',extra:g.status==='ready'?(g.check?'复核 · '+g.check+'　':'')+(g.delivered?'已送达千问':'仅供参考'):''});
+  }else if(v.role)post(v.role,v.time,'会后补充 · 未交市长',v.text,v.check);
+  else if(v.verdict)post('mayor',v.time,'裁决',v.text);
+  else post('',v.time,'记录',v.text);
+ }
+ return entries;
+}
+function bubble(v){
+ const t=v.time?'<time>'+safe(v.time)+'</time>':'';
+ if(v.role==='expert')return '<div class="line guestLine"><span class="guestBadge">DS</span><div class="words"><div class="by"><strong>'+safe(v.title)+'</strong>'+t+'</div><div class="bubble">'+safe(v.body)+(v.extra?'<div class="test">'+safe(v.extra)+'</div>':'')+'</div></div></div>';
+ if(!v.role)return '<div class="notice">'+t+'<b>'+safe(v.title)+'</b><span>'+safe(v.body.replaceAll('**',''))+'</span></div>';
+ let k=v.role;
+ return '<div class="line '+(k==='mayor'?'right':'')+'">'+portrait(k)+'<div class="words"><div class="by"><strong>'+v.name+'</strong>'+plate(k,v.title)+t+'</div><div class="bubble">'+safe(v.body.replaceAll('**',''))+(v.extra?'<div class="test">'+safe(v.extra)+'</div>':'')+'</div></div></div>'
+}
+function newest(){
+ let l=$('chatlog');stickyChat=true;l.scrollTop=l.scrollHeight;$('catchUp').classList.remove('hot')
+}
+function renderMinutes(m){
+ const list=$('chatlog'),thread=fullHistory?data.meetings.slice().reverse().map(x=>x.id===m.id?m:x):[m];
+ if(!$('talkIcon').firstChild){
+  $('talkIcon').innerHTML='<svg width="23" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2h20v14H11l-5 4v-4H2Z" fill="#fff7d7"/><path d="M6 9h2m3 0h2m3 0h2"/></svg>';
+  $('thisRound').onclick=()=>{fullHistory=false;flowStamp='';renderMinutes(display())};
+  $('allRounds').onclick=()=>{fullHistory=true;flowStamp='';renderMinutes(display())};
+  $('catchUp').onclick=newest;
+  list.onscroll=()=>{stickyChat=list.scrollTop+list.clientHeight>=list.scrollHeight-20;if(stickyChat)$('catchUp').classList.remove('hot')};
+  const expand=()=>{
+   const big=$('minutes').classList.toggle('maximized');document.body.classList.toggle('reading',big);
+   $('expandChat').textContent=big?'×':'⤢';$('expandChat').title=big?'收起对话':'展开对话';
+   $('expandChat').setAttribute('aria-label',$('expandChat').title);
+   if(stickyChat)requestAnimationFrame(newest)
+  };
+  $('expandChat').onclick=expand;
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('reading'))expand()});
+ }
+ $('thisRound').setAttribute('aria-pressed',String(!fullHistory));$('allRounds').setAttribute('aria-pressed',String(fullHistory));
+ const latest=fullHistory?thread[thread.length-1]:m;
+ const busy=Object.keys(latest.advisors).filter(k=>latest.advisors[k].status==='working');
+ $('talkStatus').textContent=demo?'演示台词':offline?'连接中断':latest===row()&&!pinned?'实时同步':'会议回看';
+ $('chatNote').textContent=offline?'同步中断，当前显示最后一份记录':busy.length?busy.map(k=>deptName(k,latest)).join('、')+' 正在准备发言':demo?'离线演示 · 点击顶部回放会议':latest.activity||'按送达顺序展示公开发言、裁决与操作记录';
+ const lines=thread.flatMap(statements);
+ const key=fullHistory?'all':String(m.id);
+ const content=JSON.stringify(lines);
+ if(flowStamp===content&&scrollSession===key)return;
+ const follow=stickyChat||scrollSession!==key;
+ const top=list.scrollTop;
+ const children=[...list.children];
+ let equal=scrollSession===key?0:-1;
+ if(equal>=0)while(equal<children.length&&equal<lines.length&&children[equal].dataset.fingerprint===JSON.stringify(lines[equal]))equal++;
+ for(let i=children.length-1;i>=Math.max(0,equal);i--)children[i].remove();
+ for(const v of lines.slice(Math.max(0,equal))){
+  list.insertAdjacentHTML('beforeend',bubble(v));const child=list.lastElementChild;child.dataset.fingerprint=JSON.stringify(v);
+  const c=child.querySelector('canvas');if(c)art.portrait(c,c.dataset.face)
+ }
+ flowStamp=content;scrollSession=key;
+ if(follow)newest();else{list.scrollTop=top;$('catchUp').classList.add('hot')}
+}
+
+const platforms={
+ cautious:['保守型','先稳财政','优先修复现有设施。赤字期只做刚需和低风险补缺。','M3 5h2V4h3V3h4v1h3v1h2v7h-2v3h-2v2h-2v1H9v-1H7v-2H5v-3H3z'],
+ balanced:['均衡型','稳步发展','兼顾入住、就业和收支。先看上一片的吸纳情况，再扩下一片。','M9 3h2v2h7v2h-2l3 6h-8l3-6h-3v9h4v2H5v-2h4V7H6l3 6H1l3-6H2V5h7z'],
+ aggressive:['进取型','优先扩建','优先增加实际入住和就业，允许短期赤字。给市长设定 10 万现金储备目标。','M2 17v-5h4v5zm6 0V9h4v8zm6 0V6h-3V4h2V2h4v2h2v2h-1v11z']
+};
+let pendingStyle=null,styleTimeout,previewStyle='aggressive',toastTimeout;
+function insignia(style){
+ return '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="'+platforms[style][3]+'"/></svg>';
+}
+function announceStyle(text){
+ const note=$('styleNotice');
+ note.textContent=text;note.hidden=false;
+ clearTimeout(toastTimeout);
+ toastTimeout=setTimeout(()=>note.hidden=true,4800)
+}
+function currentStyle(){return demo?previewStyle:Object.hasOwn(platforms,data.style)?data.style:null}
+function styleReady(){return demo||(!offline&&currentStyle()&&/^[a-f0-9]{24}$/.test(data.styleRev))}
+function refreshStyle(){
+ const b=$('govern'),style=currentStyle();
+ if(pendingStyle&&data.styleRev&&pendingStyle.rev!==data.styleRev){
+  announceStyle(style===pendingStyle.style?'已切换到'+platforms[style][0]+'，从下一次决策起采用。':'风格已在其他页面更新，请重新选择。');
+  clearTimeout(styleTimeout);pendingStyle=null
+ }
+ const label=pendingStyle?'确认中':style?platforms[style][0]:'待连接';
+ b.innerHTML=(style?insignia(style):'')+'<span>'+label+'</span><i></i>';
+ b.dataset.style=style||'';
+ b.setAttribute('aria-label','切换执政风格，当前'+label);
+ b.disabled=!!pendingStyle||!styleReady();
+ b.title=b.disabled?'等待市政厅确认连接':'切换执政风格'
+}
+function openStyle(){
+ const current=currentStyle(),rev=data.styleRev,latest=data.meetings[0];
+ if(!styleReady()||pendingStyle)return;
+ const state=data.roadmap?.current||latest?.after||latest?.before;
+ let summary='';
+ if(!demo&&state&&Number.isFinite(state.population)){
+  let goal=data.roadmap?.target||(state.population<500?500:1000*(Math.floor(state.population/1000)+1));
+  summary='<div class="goalLine"><b>进取目标</b> '+fmt(state.population)+' → '+fmt(goal)+' 人'+(Number.isInteger(latest.idle)?'<br>截至第 '+latest.id+' 轮推进前，'+(latest.idle?'连续 '+latest.idle+' 轮未确认施工':'已确认 '+latest.works+' 笔施工'):'')+'</div>'
+ }
+ const choices=Object.entries(platforms).map(([k,[label,title,desc]])=>
+ '<button data-platform="'+k+'" aria-pressed="'+(k===current)+'" '+(k===current?'disabled':'')+'><span>'+insignia(k)+'</span><div><b>'+label+' · '+title+'</b><small>'+desc+'</small></div><em>'+(k===current?'当前':'切换')+'</em></button>').join('');
+ dialog('执政风格','<p class="sub">'+(demo?'离线演示，仅预览按钮效果，不会改变游戏。':'点选后，市长从下一次决策开始采用，各局从下次开会开始采用。正在执行的操作会继续。')+'</p><div id="choices">'+choices+'</div>'+summary+
+ (demo?'':'<p class="sub">风格调整决策优先级，具体项目由市长决定。现金储备是决策目标，施工回执也不等于居民已入住。</p>'));
+ $('choices').querySelectorAll('button').forEach(b=>b.onclick=()=>setStyle(b.dataset.platform,rev))
+}
+async function setStyle(style,rev){
+ $('sheet').close();
+ if(!Object.hasOwn(platforms,style))return;
+ if(demo){previewStyle=style;refreshStyle();announceStyle('预览'+platforms[style][0]+' · 未连接游戏');return}
+ if(!styleReady()||rev!==data.styleRev||pendingStyle){announceStyle('状态已变化，请重新打开执政风格。');return}
+ const request={style,rev};
+ pendingStyle=request;refreshStyle();
+ function failed(text){
+  if(request!==pendingStyle)return;
+  pendingStyle=null;clearTimeout(styleTimeout);refreshStyle();announceStyle(text)
+ }
+ styleTimeout=setTimeout(()=>failed('暂未收到市长端确认，请稍后核对当前风格。'),15000);
+ try{
+  let r=await fetch('style',{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6500),
+   headers:{'Content-Type':'application/json','X-City-Hall':'style-v1'},body:JSON.stringify(request)});
+  if(![202,204].includes(r.status))failed(r.status===409?'当前风格已更新，请重新选择。':r.status===401?'请重新登录市政厅。':'未能提交，请核对连接。')
+ }catch{failed('连接中断，请核对当前风格。')}
+}
+document.getElementById('govern').onclick=openStyle;
+
+const desks={qwen:'本地千问'};
+function refreshModel(){
+ const b=$('models');
+ b.disabled=false;
+ b.textContent='本地千问';
+ b.onclick=()=>dialog('本地千问',demo?'<p>本页是离线回放，不会调用模型或修改城市。</p>':'<p>市长和十个部门使用启动时选择的本地推理服务。停止市长后，可在启动命令中更换模型。</p>');
+}
+
+// Confirmed game readings only. A selected historical meeting keeps its original figures.
+function drawRoadmap(){
+ const plan=data.roadmap,el=$('roadmap'),btn=$('goals');
+ const visible=!!plan&&!pinned&&step<0;
+ el.hidden=btn.hidden=!visible;
+ if(!visible)return null;
+ const s=plan.current,x=plan.level;
+ const progress=(n,d)=>d>0?Math.min(100,Math.max(0,Math.round(n*1000/d)/10)):0;
+ const pop=progress(s.population,plan.target);
+ const xp=progress(x.xp-x.base,x.threshold-x.base);
+ const levelOK=[x.level,x.next,x.base,x.threshold,x.xp].every(Number.isFinite);
+ const levelText=levelOK?'等级 '+x.level+' → '+x.next:'等待里程碑读数';
+ function rail(label,value,pc,kind,note){
+  return '<div class="routeTrack '+kind+'"><div><b>'+label+'</b><strong>'+value+'</strong></div><div class="rail" aria-hidden="true"><i style="width:'+pc+'%"></i></div><small>'+note+'</small></div>'
+ }
+ const ready=levelOK&&x.xp>=x.threshold;
+ const xpText=levelOK?fmt(x.xp)+' / '+fmt(x.threshold)+' XP':'';
+ const next=ready?'已达到经验门槛，等待游戏确认晋级':levelOK?'本级 '+xp+'%　还差 '+fmt(x.threshold-x.xp)+' XP':'由游戏确认等级与解锁项';
+ btn.textContent='发展目标';
+ const checks=[[s.population>=plan.target,'人口'],[s.cash>=0&&s.balance>=0,'财政'],[s.powerNeed>0&&s.powerServed>=s.powerNeed&&s.shortages?.length===0,'水电排污']];
+ el.innerHTML='<div class="routeTop"><b><span aria-hidden="true">⚑</span> 城市发展路线图</b><span>'+(demo?'离线示例':(offline?'离线 · ':'')+'采样 '+safe(plan.at.slice(-8)))+'</span></div>'+
+ '<div class="routePair">'+rail(levelText,xpText,xp,'xp',next)+rail('居民人口',fmt(s.population)+' / '+fmt(plan.target)+' 人',pop,'homes','完成 '+pop+'%　下一站 '+fmt(plan.upcoming)+' 人')+'</div>'+
+ '<div class="routeFoot"><div>'+checks.map(([ok,name])=>'<span class="'+(ok?'met':'todo')+'">'+(ok?'✓ ':'○ ')+name+'</span>').join('')+'</div><b>连续达标 '+plan.streak+' / '+plan.required+'</b><button class="go" id="viewPath">验收记录 ›</button></div>';
+ $('viewPath').onclick=btn.onclick=openRoadmap;
+ return demo?null:s
+}
+function openRoadmap(){
+ const v=data.roadmap;if(!v)return;
+ const s=v.current,l=v.level;
+ const steps=[...v.earned.map(r=>[r.goal,'通过',r.at.slice(5,16)]),[v.target,'当前',v.streak+' / '+v.required+' 次达标'],[v.upcoming,'下一站','']];
+ const advances=(v.upgrades||[]).map(r=>'<div class="routeStep"><span>晋级</span><b>等级 '+fmt(r.level)+'</b><small>'+safe(r.at.slice(5,16))+'</small></div>').join('');
+ const marks=steps.map(([n,title,detail])=>'<div class="routeStep '+(title==='当前'?'active':'')+'"><span>'+title+'</span><b>'+fmt(n)+' 人</b><small>'+safe(detail)+'</small></div>').join('');
+ const rows=v.recent.map(r=>'<tr><td>'+safe(r.at.slice(-8))+'</td><td>'+fmt(r.population)+'</td><td>'+fmt(r.balance)+'</td><td>'+(r.ok&&r.population>=v.target?'达标':'未达标')+'</td></tr>').join('');
+ dialog('城市发展路线图','<p class="sub">'+(demo?'离线示例。':'')+''+(v.focus?safe(v.focus)+'。':'')+'当前人口 '+fmt(s.population)+' 人。每次成功推进游戏后核验一次，连续 '+v.required+' 次人口达到 '+fmt(v.target)+'、资金和月结余非负、供电满足且水电排污无短缺，自动转入下一阶段。已通过的阶段保留记录。</p>'+
+ '<div class="routeSteps">'+marks+advances+'</div><h3>最近验收 · 按当前目标</h3>'+
+ (rows?'<table class="goalTable"><thead><tr><th>回执时间</th><th>人口</th><th>月结余</th><th>验收</th></tr></thead><tbody>'+rows+'</tbody></table>':'<p>等待首次推进回执。</p>')+
+ '<p class="sub">重复查询不增加次数。发展阶段由市政厅验收，游戏等级由游戏确认。升级后市长复查解锁项和发展点，重新安排各局项目。</p>')
+}
+
+const $=id=>document.getElementById(id);
+const safe=x=>String(x??'').replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[v]));
+const fmt=x=>Number.isFinite(x)?x.toLocaleString('en-US'):'—';
+const diff=x=>x>0?'+'+fmt(x):fmt(x);
+const labels={mayor:'市长',finance:'财政局',planning:'城市发展局',market:'市场研究局',economy:'经济与就业局',welfare:'民生局',sanitation:'环卫局',utility:'能源与水务局',transport:'交通局',services:'公共服务局',audit:'审计局'};
+const duties={market:'分区需求、贸易与客流',finance:'收支与投资',planning:'扩建与新住宅',economy:'企业与缺工',welfare:'居民诉求',sanitation:'垃圾与污染',utility:'电力与供排水',transport:'路网与通勤',services:'医疗、消防、治安与教育',audit:'政策复盘'};
+const shortName={market:'市场局',planning:'发展局',economy:'就业局',utility:'水电局',services:'服务局'};
+const original={planning:'规划局',utility:'公共事业局'};
+const deptName=(k,m)=>!m.cabinet&&original[k]||labels[k]||'部门';
+const roster=m=>Object.keys(labels).filter(k=>m.advisors[k]);
+const statusLabels={idle:'本轮待命',expired:'未赶上本轮',capped:'旧版限额',working:'正在分析',error:'简报未送达',ready:'已送达'};
+const phase={advancing:'模拟推进中',review:'等待裁决',done:'已复盘',interrupted:'未确认读数'};
+const icons={
+ hall:'M3 10h18M2 20h20M5 17V10m5 7V10m4 7V10m5 7V10M2 8l10-5 10 5zM4 18h16',
+ ledger:'M5 3h13a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V4zm3 1v16m4-12h5m-5 4h4',
+ skills:'M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4Q16 3 12 6v15M5 9l4 1m6 0l4-1',
+ older:'M15 5l-7 7 7 7',newer:'M9 5l7 7-7 7',play:'M6 4l13 8-13 8Z',pause:'M7 5v14M17 5v14',
+ restart:'M4 4v6h6M4 10a8 8 0 1 1 1 7',notice:'M12 11v5m0-9v.5M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0',
+ sound:'M3 9h4l5-5v16l-5-5H3ZM16 9q3 3 0 6m3-9q6 6 0 12',
+ mute:'M3 9h4l5-5v16l-5-5H3ZM16 10l5 5m0-5l-5 5',
+ chart:'M3 3v17h18M7 16v-4m5 4V6m5 10V9',
+ board:'M8 5H4v16h16V5h-4M9 3h6v4H9zM8 12h8m-8 4h6', clock:'M12 7v5l3 2M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0'
+};
+const ico=(id,s=20)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="'+(id==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+icons[id]+'"/></svg>';
+function sprite(key){
+ const shapes={
+ logo:['______K_________','______KRRRR_____','______KRRR______','______K_________','______YY________','____YYLLYY______','__YYLLLLLLYY____','_YYYYYYYYYYYY___','__BBBBBBBBBB____','__LL_LL_LL_L____','__LL_LL_LL_L____','__LL_LL_LL_L____','__LL_LL_LL_L____','_YYYYYYYYYYYY___','LLLLLLLLLLLLLL__'],
+ people:['____KKKK________','___KCCCCK_KKK___','__KCCCCCOKOOOK__','__KCKPPKOKPOOK__','__KPPPPPKPPPPK__','___KPPPKPKPPK___','____KKKKKKKK____','__KKBBLLBBKGGKK_','_KBBBLLLBBKGGGGK','_KBBBBBBBBKGGGGK','_KKKKKKKKKKKKKKK'],
+ cash:['____KKKKKK______','___KYYYYYYK_____','__KYLLLLYYOK____','__KYLKKKYYOK____','__KYLKYLYYOK____','__KYLKKKYYOKKKK_','___KYYYYYKKYYYYK','_KKKKKKKKKLYYYOK','KLYYYYYYOKKKKKKK','KKKKKKKKKKLYYYOK','KLYYYYYYOKKKKKKK','KKKKKKKKKKLYYYOK','_________KKKKKKK'],
+ chart:['_KKKKKKKKKKKKK__','KLLLLLLLLLLLLLK_','KLLLHHHHHHHHLLK_','KLRRLLLLLLLLLLK_','KLLLRRLLLLRRLLK_','KLLLLLRRLRLLRLK_','KLLLLLLLRLLLRRK_','KLLHHHHHHLLRRRK_','KLLLLLLLLLLLLLK_','_KKKKKKKKKKKKK__','_______KK_______','____KKKKKKKK____'],
+ power:['______KKKKKK____','_____KLYYYK_____','____KLYYYK______','____KLYYYK______','___KLYYYKKKKK___','__KLYYYYYYYK____','__KKKKKYYYK_____','_____KYYYK______','____KYYOK_______','____KYOK________','___KOK__________','__KK____________']};
+ let colors={K:key==='logo'?'#f4e3b3':'#253543',Y:'#ffc837',L:'#fff6c8',O:'#e3892c',B:'#68aeca',R:'#e66445',P:'#ffca89',C:'#5b3a38',G:'#5bb08b',H:'#b8c3b2'};
+ let grid=shapes[key],out='<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">';
+ grid.forEach((line,y)=>[...line].forEach((c,x)=>{if(c!='_')out+='<rect x="'+x+'" y="'+(y+Math.floor((16-grid.length)/2))+'" width="1" height="1" fill="'+colors[c]+'"/>'}));
+ return out+'</svg>'
+}
+const portrait=k=>'<span class="avatar '+k+'"><canvas data-face="'+k+'" aria-hidden="true"></canvas></span>';
+function paint(){document.querySelectorAll('canvas[data-face]').forEach(c=>art.portrait(c,c.dataset.face))}
+let data=initial||{meetings:[],mode:'live'},demo=!!initial,selected='mayor',pinned=null,page='hall',started=0;
+let timer=null,sound=false,ac,offline=false,step=-1;
+const row=()=>data.meetings.find(x=>x.id===pinned)||data.meetings[0];
+function playTone(hz=521){
+ if(!sound||!window.AudioContext)return;
+ ac ||= new AudioContext();if(ac.state==='suspended')ac.resume();
+ let a=ac.createOscillator(),b=ac.createGain();a.type='triangle';a.frequency.value=hz;b.gain.value=.065;
+ b.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.18);a.connect(b).connect(ac.destination);a.start();a.stop(ac.currentTime+.2)
+}
+$('logo').innerHTML=sprite('logo');
+for(const b of document.querySelectorAll('[data-page]')){b.innerHTML=ico(b.dataset.page)+b.textContent;b.onclick=()=>{playTone();navigate(b.dataset.page)}}
+$('older').innerHTML=ico('older',18);$('newer').innerHTML=ico('newer',18);
+$('sound').innerHTML=ico('mute',18);$('sound').onclick=()=>{
+ sound=!sound;$('sound').innerHTML=ico(sound?'sound':'mute',18);
+ $('sound').title=sound?'关闭提示音':'开启提示音';$('sound').setAttribute('aria-label',$('sound').title);playTone(800)
+};
+$('boardtitle').innerHTML=ico('board',21)+'各局提案';
+$('insights').innerHTML=ico('chart',19)+'查看复盘数据'+ico('newer',16);
+let arrangement=null;
+function seats(m){
+ const expanded=m.cabinet||0;
+ if(arrangement===expanded)return;
+ arrangement=expanded;
+ $('cast').replaceChildren();
+ $('hall').classList.toggle('expanded',!!expanded);
+ $('hall').style.setProperty('--desks',roster(m).length);
+ for(const [key,[x,y]] of Object.entries(art.arrange(expanded))){
+ let b=document.createElement('button');b.className='seat';b.dataset.key=key;
+ b.style.left=x/4+'%';b.style.bottom=(1-(y+42)/222)*100+'%';
+ b.innerHTML='<span>'+(expanded&&shortName[key]||deptName(key,m))+'</span>';b.title=deptName(key,m)+' · '+(duties[key]||'会议裁决');b.setAttribute('aria-label',deptName(key,m));b.onclick=()=>pick(key);
+ $('cast').appendChild(b)
+ }
+}
+let last=-Infinity,reduce=matchMedia('(prefers-reduced-motion: reduce)');
+function animate(ms){
+ if(!document.hidden&&page==='hall'&&row()&&ms-last>95){
+  art.draw($('scene'),reduce.matches?1234:ms,selected);last=ms
+ }
+ requestAnimationFrame(animate)
+}
+requestAnimationFrame(animate);
+function display(){
+ let m=row();if(!m||step<0)return m;
+ let copy=JSON.parse(JSON.stringify(m));
+ const keys=roster(m);
+ for(let i=0;i<keys.length;i++)if(i>=step&&m.advisors[keys[i]].status!=='idle')copy.advisors[keys[i]]={status:'working'};
+ if(step<=keys.length){copy.adopted=[];copy.after=null;copy.resolution='';copy.checks=[];copy.phase='advancing';copy.events=[]}
+ return copy
+}
+function stop(){clearInterval(timer);timer=null;step=-1}
+function pick(k){stop();selected=k;playTone(622);render()}
+function go(id){stop();selected='mayor';pinned=data.meetings[0].id===id?null:id;navigate('hall');playTone()}
+function navigate(target){
+ stop();page=target;
+ for(const b of document.querySelectorAll('[data-page]')){b.classList.toggle('here',b.dataset.page===page);b.setAttribute('aria-pressed',String(b.dataset.page===page))}
+ render()
+}
+$('older').onclick=()=>go(data.meetings[data.meetings.indexOf(row())+1].id);
+$('newer').onclick=()=>go(data.meetings[data.meetings.indexOf(row())-1].id);
+function advance(){
+ const keys=roster(row());
+ if(step>=keys.length+1){stop();selected='mayor';render();return}
+ step++;selected=step<1||step===keys.length+1?'mayor':keys[step-1];playTone(415+step*85);render()
+}
+$('play').onclick=()=>{
+ if(!demo){pinned=null;selected='mayor';render();return}
+ if(timer){clearInterval(timer);timer=null;render();return}
+ if(step<0)advance();timer=setInterval(advance,3400);render()
+};
+function metric(key,label,icon,s,b){
+ let val=s[key],d=val-b[key],text=fmt(val),down=key==='balance'&&val<0;
+ if(key==='powerServed'){text=typeof s.powerNeed==='number'?(s.powerNeed>0?Math.floor(s.powerServed/s.powerNeed*100)+'%':'无需求'):'未采样';d=0}
+ const tag=d?'<span class="delta '+(d>0?'pos':'neg')+'">'+diff(d)+'</span>':'';
+ return '<div class="stat">'+sprite(icon)+'<div><div class="statname">'+label+'</div><div class="statline"><strong class="'+(down?'neg':'')+'">'+text+'</strong>'+tag+'</div></div></div>'
+}
+function plate(k,v){return '<span class="'+({建议:'s2',支持:'s3',暂缓:'s1',反对:'s5',复核:'s4'}[v]||'s0')+'">'+safe(v)+'</span>'}
+function speech(m){
+ let a=m.advisors[selected],mayor=selected==='mayor';
+ let heading=mayor?(m.resolution?'市长裁决':'市长席'):deptName(selected,m);
+ let note=m.resolution||(m.phase==='advancing'?'各局正在准备简报。待城市推进结束，再根据新读数决定下一步。':m.phase==='interrupted'?'本轮缺少可核验的连续读数，提案不会带入下一轮。':m.delivered?'简报已送交市长，尚未记录明确裁决。':'尚未收到可送交的简报。');
+ if(!mayor)note=a.advice||({working:'正在核算本轮数据，简报完成后会显示在这里。',idle:'这次议题没有触发本局的参会条件，本轮待命。',error:'本次简报没有通过校验或调用失败，市长可以继续决策。',expired:'已错过本轮复查，意见不再送交。',capped:'本轮受旧版调用上限影响，未收到发言。'}[a.status]);
+ let badge=mayor?(m.adopted.length?'采纳 '+m.adopted.map(x=>deptName(x,m)).join(' · '):phase[m.phase]):(m.adopted.includes(selected)?'市长已采纳':a.late?'会后补充':a.stance||statusLabels[a.status]);
+ $('speech').innerHTML=portrait(selected)+'<div><div class="speaker"><b>'+heading+'</b>'+plate(selected,badge)+'</div><p class="speechtext">'+safe(note.replaceAll('**',''))+'</p>'+
+ (!mayor&&a.check?'<p class="sub">复查 · '+safe(a.check)+'</p>':'')+'</div>';
+}
+function render(){
+ refreshStyle();refreshModel();
+ let m=display();
+ $('status').textContent=demo?'离线演示':offline?'连接中断':pinned?'历史回看':'实时旁观';
+ $('status').className=demo||offline?'':'live';
+ for(let k of ['ledger','hall','skills'])$(k).hidden=k!==page||!m;
+ $('blank').hidden=!!m;
+ if(!demo&&!m){
+  $('blank').querySelector('h1').textContent=offline?'市政厅暂时离线':'等待市长召集会议';
+  $('blank').querySelector('p').textContent=offline?'暂时没有实时读数，恢复连接后会自动更新。':'市长取得城市读数并发出推进请求后，这里会显示第一场会议。';
+ }
+ if(!m)return;
+ if(page!=='hall')return archive();
+ seats(m);
+ if(selected!=='mayor'&&!m.advisors[selected])selected='mayor';
+ renderProjects(m);
+ renderAlerts(m);
+ renderMarket(m);
+ let s=drawRoadmap()||m.after||m.before,idx=data.meetings.indexOf(row());
+ $('turn').textContent=(s===data.roadmap?.current&&m.after&&m.after.population!==s.population?'上次会议 · ':'')+'第 '+m.id+' 轮';$('subject').textContent=m.subject;
+ $('older').disabled=idx>=data.meetings.length-1;$('newer').disabled=idx<=0;
+ $('play').innerHTML=demo?(timer?ico('pause',17)+'暂停回放':ico('play',16)+(step<0?'回放会议':'继续回放')):ico('clock',18)+(pinned?'回到最新':phase[m.phase]);
+ $('play').disabled=!demo&&!pinned;
+ $('stats').innerHTML=[['population','居民人口','people'],['cash','城市资金','cash'],['balance','月度结余','chart'],['powerServed','供电满足率','power']].map(f=>metric(...f,s,m.before)).join('');
+ document.querySelectorAll('.seat').forEach(b=>{
+ let k=b.dataset.key;b.classList.toggle('selected',k===selected);b.classList.toggle('busy',m.advisors[k]?.status==='working');b.setAttribute('aria-pressed',String(k===selected))});
+ let n=Object.values(m.advisors).filter(v=>v.status==='ready').length,p=Object.values(m.advisors).filter(v=>v.status!=='idle').length;
+ $('count').textContent=p?n+' / '+p+' 已送达':'本轮待命';
+ $('proposals').innerHTML=roster(m).map(k=>{
+ let a=m.advisors[k];
+ return '<button class="slot '+(selected===k?'picked':'')+'" data-role="'+k+'" aria-pressed="'+(selected===k)+'">'+portrait(k)+'<span class="info"><span class="speaker"><b>'+deptName(k,m)+'</b>'+plate(k,a.late?'会后补充':a.stance||statusLabels[a.status])+'</span><span class="desc">'+safe(a.title||({working:'正在准备简报…',error:'本轮跳过，市长继续决策',idle:'没有触发相关议题',expired:'意见不再送交',capped:'旧版限额已用尽'}[a.status]))+'</span></span>'+ico('newer',17)+'</button>'}).join('');
+ $('proposals').querySelectorAll('button').forEach(b=>{b.title=(m.cabinet?duties[b.dataset.role]+' · ':'')+(m.advisors[b.dataset.role].title||'');b.onclick=()=>{let k=b.dataset.role;pick(k);$('proposals').querySelector('[data-role="'+k+'"]').focus({preventScroll:true})}});
+ speech(m);paint();
+ $('legend').innerHTML=ico('notice',16)+(demo?'历史读数 · 提案与裁决为演示台词，不调用 API':'仅供旁观 · 近一小时顾问调用 '+data.calls+' 次');
+ $('countinfo').innerHTML=ico('clock',16)+safe(m.time)+'　·　推进 '+safe(m.hours)+' 个游戏小时';
+ renderMinutes(m);
+}
+
+function renderAlerts(m){
+ const el=$('alerts'),r=m.citywide||m.alerts;
+ el.hidden=!m.cabinet;
+ if(el.hidden)return;
+ let summary=r?(demo?'演示警报':r.complete?'全市警报 '+fmt(r.total)+' 个':r.filtered?'筛选结果':'全市主要警报')+' · '+r.at+(r.turn<m.id?' · 第 '+r.turn+' 轮采样':' · 推进前'):'等待全市巡查';
+ let items=r?r.items:[];
+ el.innerHTML='<div class="alertTop"><h2>'+ico('notice',19)+' 民生与警报</h2><span>'+safe(summary)+'</span></div><div class="alertItems">'+
+ items.map(i=>'<button data-issue="'+safe(i.dept)+'">'+safe(i.label)+' <b>'+fmt(i.count)+'</b><small>'+deptName(i.dept,m)+'</small></button>').join('')+
+ (!items.length?'<span class="sub">'+(r&&r.total===0?'本次查询未发现警报。':'没有可用的警报明细。')+'</span>':'')+'</div>';
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>{pick(b.dataset.issue);$('speech').scrollIntoView({block:'nearest'})});
+}
+const catalog={"projects": {"住房": ["planning", "常住人口", 1], "就业": ["economy", "缺初级工人警报", -1], "清运": ["sanitation", "垃圾堆积警报", -1], "电力": ["utility", "供电相关警报", -1], "水务": ["utility", "供排水警报", -1], "交通": ["transport", "交通相关警报", -1], "民生": ["welfare", "噪声与维护警报", -1], "服务": ["services", "公共服务警报", -1], "财政": ["finance", "月度结余", 1], "市场": ["market", "客源警报", -1]}, "groups": [["market", "建筑需求", {"get_demand": "七类需求与影响因素"}], ["planning", "用地与解锁", {"get_zone_counts": "全市分区与占用", "get_progression": "里程碑与发展点", "list_tiles": "地块与许可"}], ["economy", "岗位供需", {"get_labor": "岗位与学历缺口"}], ["welfare", "民生巡查", {"list_notifications": "全市主要警报"}], ["sanitation", "垃圾", {"waste": "垃圾日产量"}], ["utility", "基础供应", {"power": "供电与进出口", "water": "供水与排污"}], ["finance", "财政明细", {"budget": "收支明细", "taxes": "税率", "loans": "贷款与利息", "fees": "服务收费", "serviceBudgets": "部门预算"}], ["transport", "交通设施", {"list_transit_lines": "线路查询", "list_transit_stops": "站点查询", "inspect_network_topology": "路网检查"}], ["planning", "地价抽样", {"landValue": "地价"}], ["welfare", "居住环境抽样", {"noisePollution": "噪声"}], ["sanitation", "污染抽样", {"airPollution": "空气污染", "groundPollution": "土壤污染", "groundWaterPollution": "地下水污染"}], ["utility", "水源抽样", {"groundWater": "地下水"}], ["audit", "结果核对", {"baseline": "推进前城市基线"}], ["welfare", "居民与迁移", {"Population": "人口", "HouseholdCount": "家庭数", "Wellbeing": "福祉", "WellbeingLevel": "福祉等级", "HouseholdWealth": "家庭财富", "HomelessCount": "无家可归人数", "CitizensMovedIn": "迁入", "CitizensMovedAway": "迁出", "MovedAwayReason": "迁出原因", "BirthRate": "出生率", "DeathRate": "死亡率", "AdultsCount": "成年人数", "Age": "年龄"}], ["market", "需求与企业", {"ServiceCount": "服务业企业数", "ServiceWealth": "服务业财富", "ProcessingCount": "加工业企业数", "ProcessingWealth": "加工业财富", "OfficeCount": "办公企业数", "OfficeWealth": "办公企业财富", "Trade": "贸易"}], ["market", "旅游与住宿", {"TouristCount": "游客数", "TouristIncome": "旅游收入", "LodgingUsed": "已用住宿容量", "LodgingTotal": "住宿总量"}], ["finance", "收支与税基", {"Money": "资金", "Income": "收入", "Expense": "支出", "ResidentialTaxableIncome": "住宅应税收入", "CommercialTaxableIncome": "商业应税收入", "IndustrialTaxableIncome": "工业应税收入", "OfficeTaxableIncome": "办公应税收入"}], ["economy", "劳动力与岗位", {"WorkerCount": "就业人数", "Unemployed": "失业人数", "SeniorWorkerInDemandPercentage": "高级岗位需求占比", "ServiceWorkers": "服务业员工", "ServiceMaxWorkers": "服务业岗位上限", "ProcessingWorkers": "加工业员工", "ProcessingMaxWorkers": "加工业岗位上限", "OfficeWorkers": "办公员工", "OfficeMaxWorkers": "办公岗位上限", "CityServiceWorkers": "市政员工", "CityServiceMaxWorkers": "市政岗位上限"}], ["services", "健康、教育与治安", {"Health": "健康", "HealthLevel": "健康等级", "EducationCount": "教育人数", "CrimeRate": "犯罪率", "CrimeCount": "案件数", "EscapedArrestCount": "逃脱逮捕数", "CollectedMail": "已收邮件", "DeliveredMail": "已投递邮件"}], ["transport", "客运", {"PassengerCountBus": "公交", "PassengerCountSubway": "地铁", "PassengerCountTram": "有轨电车", "PassengerCountTrain": "火车", "PassengerCountTaxi": "出租车", "PassengerCountAirplane": "航空", "PassengerCountShip": "客船", "PassengerCountFerry": "渡轮"}], ["transport", "货运", {"CargoCountTruck": "货车", "CargoCountTrain": "铁路", "CargoCountShip": "水运", "CargoCountAirplane": "航空货运"}]], "demands": {"low": "低密住宅", "medium": "中密住宅", "high": "高密住宅", "commercial": "商业", "industrial": "工业", "office": "办公", "storage": "仓储"}, "stats": ["Population", "HouseholdCount", "Wellbeing", "WellbeingLevel", "HouseholdWealth", "HomelessCount", "CitizensMovedIn", "CitizensMovedAway", "MovedAwayReason", "BirthRate", "DeathRate", "AdultsCount", "Age", "ServiceCount", "ServiceWealth", "ProcessingCount", "ProcessingWealth", "OfficeCount", "OfficeWealth", "Trade", "TouristCount", "TouristIncome", "LodgingUsed", "LodgingTotal", "Money", "Income", "Expense", "ResidentialTaxableIncome", "CommercialTaxableIncome", "IndustrialTaxableIncome", "OfficeTaxableIncome", "WorkerCount", "Unemployed", "SeniorWorkerInDemandPercentage", "ServiceWorkers", "ServiceMaxWorkers", "ProcessingWorkers", "ProcessingMaxWorkers", "OfficeWorkers", "OfficeMaxWorkers", "CityServiceWorkers", "CityServiceMaxWorkers", "Health", "HealthLevel", "EducationCount", "CrimeRate", "CrimeCount", "EscapedArrestCount", "CollectedMail", "DeliveredMail", "PassengerCountBus", "PassengerCountSubway", "PassengerCountTram", "PassengerCountTrain", "PassengerCountTaxi", "PassengerCountAirplane", "PassengerCountShip", "PassengerCountFerry", "CargoCountTruck", "CargoCountTrain", "CargoCountShip", "CargoCountAirplane"]};
+function renderProjects(m){
+ const panel=$('projects'), live=!pinned&&!demo&&Array.isArray(data.projects),src=live?data:m;
+ const list=src.projects?.filter(p=>Object.hasOwn(catalog.projects,p.key));
+ panel.hidden=!list||step>=0;
+ if(panel.hidden){panel.replaceChildren();return}
+ const active=list.filter(x=>x.state==='open').length,done=list.length-active;
+ function describe(x){
+  const [lead,indicator,trend]=catalog.projects[x.key],metric=x.indicator==='Wellbeing'?'福祉原值':x.indicator==='TaxOffice'?'办公税收':indicator,dir=x.indicator?1:trend,closed=x.state!=='open';
+  const state=({closed:'市长结项',removed:'撤下'})[x.state]||(x.writes?'有操作回执':x.failed?'操作未确认':'已立项');
+  const delta=Number.isFinite(x.base)&&Number.isFinite(x.value)?x.value-x.base:null;
+  const tag=delta===null?'待复查':delta===0?'持平':(dir*delta>0?'向好':'不利')+' '+diff(delta);
+  return {lead,metric,closed,state,delta,tag,dir}
+ }
+ panel.innerHTML='<div class="alertTop"><h2>'+ico('board',19)+' 市政项目</h2><span>'+(demo?'演示 · ':live?'实时 · ':'本轮记录 · ')+active+' 在办 · '+done+' 近期结项或撤下</span>'+
+   '<button id="aboutProjects">怎么看进度'+ico('newer',14)+'</button></div>'+
+   (src.projectUncertain?'<div class="projectWarning">批量操作的回执不完整，待市长核对项目清单。</div>':'')+
+   (list.length?'<div class="projectGrid">'+list.map((x,i)=>{
+     const {lead,metric,closed,state,delta,tag,dir}=describe(x);
+     return '<button class="projectCard'+(closed?' ended':'')+'" data-project="'+i+'"><span class="projectHead">'+portrait(lead)+'<b>'+safe(x.key)+' · '+deptName(lead,m)+'</b><em>'+state+'</em></span>'+
+       '<strong>'+safe(x.title||x.key+'项目 #'+x.id)+'</strong><span class="projectFact">'+safe(metric)+'　'+fmt(x.base)+' → '+fmt(x.value)+'</span>'+
+       '<span class="projectFoot"><b class="'+(delta===null||!delta?'':dir*delta>0?'up':'down')+'">'+tag+'</b><span>详情 '+ico('newer',13)+'</span></span></button>'
+   }).join('')+'</div>':'<p class="sub">等待市长登记项目。未登记的讨论和查询不计入施工。</p>');
+ $('aboutProjects').onclick=()=>dialog('怎么看项目进度','<p>市长可以同时安排多个目标。各局提供建议，市长在同一次模拟推进前核实依赖，分别执行可行操作。</p><p>这里只显示以项目类别登记的游戏待办。同一类别只有一个在办项目时，才将能核实的同类操作记作相关回执。立项或结项都不能证明目标达成。</p><p>箭头表示基线与最近一次复查。缺少完整全市警报时保留旧读数和轮次。多项改动同时发生时，读数只能反映共同变化。</p>');
+ panel.querySelectorAll('[data-project]').forEach(b=>b.onclick=()=>{
+  const x=list[+b.dataset.project],{lead,metric,state,tag}=describe(x);
+  const line=(label,val)=>'<div class="signal"><b>'+label+'</b><span>'+safe(val)+'</span></div>';
+  const turn=n=>Number.isInteger(n)?'第 '+n+' 轮':'暂无记录';
+  dialog(x.key+'项目 #'+x.id,'<p>'+safe(x.title||'市长已登记此类别的任务')+'</p><div class="projectFacts">'+
+    line('牵头部门',deptName(lead,m))+line('登记',turn(x.start))+line('任务',state+(x.end?' · '+turn(x.end):''))+
+    line('相关操作',x.writes?x.writes+' 次 · 最近 '+x.verb+' · '+turn(x.lastWrite):'暂无可核实的对应回执')+
+    (x.failed?line('未确认操作',x.failed+' 次'):'')+line('复查指标',metric)+line('基线',fmt(x.base)+' · '+turn(x.baseAt))+
+    line('最近实测',fmt(x.value)+' · '+turn(x.readAt))+line('相对基线',tag)+'</div>'+
+    '<p class="sub">'+(x.mixedAt?turn(x.mixedAt)+'有多项操作，不能单独归因。':'指标变化不能单独证明项目成效。')+
+    '登记和推进前的取数归入即将召开的轮次，警报读数需全市计数完整。</p>')
+ });
+ paint();
+}
+function renderMarket(m){
+ const panel=$('market');
+ panel.hidden=m.cabinet!==3;
+ if(panel.hidden){panel.replaceChildren();return}
+ const cur=m.demand,old=m.previousDemand;
+ const freshness=cur?(demo?'演示数据':cur.turn===m.id?'本轮推进前':'最近采样 · 第 '+cur.turn+' 轮'):'还未取得需求读数';
+ const caption=old&&cur?' · 对比第 '+old.turn+' 轮':'';
+ panel.innerHTML='<div class="alertTop"><h2>'+ico('chart',20)+' 市场需求</h2><span>'+safe(freshness+caption)+'</span>'+
+   '<button id="inspectCoverage">指标分工与缺项 '+ico('newer',15)+'</button></div><div class="meters">'+
+   Object.entries(catalog.demands).map(([k,name])=>{
+    const n=cur?.values[k],b=old?.values[k],delta=Number.isFinite(n)&&Number.isFinite(b)?n-b:null;
+    return '<button class="meter" data-market="'+k+'" aria-label="'+name+' '+(n??'未采样')+'，查看市场研究局意见"><span>'+name+'</span><strong>'+fmt(n)+
+      (delta===null?'':'<small>'+diff(delta)+'</small>')+'</strong><span class="track"><i style="width:'+(Number.isFinite(n)?n/2.55:0)+'%"></i></span></button>'
+   }).join('')+'</div><div class="marketNote">建筑需求按游戏原值显示，范围 0–255。横线表示缺少读数。点击查看市场研究局意见。</div>';
+ panel.querySelectorAll('.meter').forEach(b=>b.onclick=()=>{pick('market');$('speech').scrollIntoView({block:'nearest'})});
+ $('inspectCoverage').onclick=()=>showCoverage(m)
+}
+function showCoverage(m){
+ const c=m.coverage||{},current=k=>c[k]===m.id;
+ const overview=catalog.stats.filter(current).length;
+ let body='<p class="sub">'+(demo?'演示 · ':'')+'第 '+m.id+' 轮推进前，62 项城市统计中本轮采到 '+overview+' 项。按需查询的项目不必每轮读取。下方还列出其他游戏接口，旧读数保留采样轮次。</p>';
+ body+='<div class="coverList">'+catalog.groups.map(([k,label,codes])=>{
+   const rows=Object.entries(codes).map(([code,name])=>'<div class="signal"><div>'+safe(name)+'<small>'+safe(code)+'</small></div><span class="'+(current(code)?'fresh':c[code]?'past':'absent')+'">'+(current(code)?'本轮已读':c[code]?'第 '+c[code]+' 轮':'暂无记录')+'</span></div>').join('');
+   return '<details><summary>'+safe(label)+' <b>'+deptName(k,m)+'</b><span>'+Object.keys(codes).filter(current).length+' / '+Object.keys(codes).length+'</span></summary>'+rows+'</details>'
+ }).join('')+'</div>';
+ body+='<p class="sub">记录从十局启用时开始。统计只登记默认参数的有效数值，未采样不代表为零。分区占用格不等于实际入住户数。垃圾日产量不代表积压量。审计局复查结果，市长决定是否执行。</p>';
+ dialog('指标分工与缺项',body)
+}
+function archive(){
+ const m=data.meetings;
+ $('ledger').innerHTML='<div class="sectiontitle"><h1>会议记录</h1><span>'+(demo?'离线演示':'本次会话')+' · '+m.length+' 轮</span></div><div class="paper">'+m.map((x,i)=>
+ '<button class="entry" data-row="'+i+'"><span class="tag">第 '+x.id+' 轮</span><span class="grow"><strong>'+safe(x.subject)+'</strong><span class="sub">'+safe(x.time)+'　'+safe(x.action)+(Object.hasOwn(platforms,x.style)?' · '+platforms[x.style][0]:'')+' · '+safe(x.hours)+' 小时</span></span><span>'+phase[x.phase]+'</span>'+ico('newer',19)+'</button>').join('')+'</div>';
+ $('ledger').querySelectorAll('button').forEach(b=>b.onclick=()=>go(m[b.dataset.row].id));
+ let found=new Set(),cards=[];
+ for(const x of m)for(const s of x.skills){
+ if(found.has(s.id))continue;
+ found.add(s.id);
+ cards.push('<article class="paper"><h2><span class="tag">'+safe(({'cs2-treasury':'财政','cs2-occupancy':'入住','cs2-review':'复盘','cs2-utilities':'水电','cs2-network':'路网'})[s.skill]||s.skill)+'</span>第 '+x.id+' 轮 · 实测补充</h2><p>'+safe(s.tip)+'</p><div class="sub">规则 '+safe(s.id)+'　·　'+safe(s.skill)+'</div></article>')
+ }
+ $('skills').innerHTML='<div class="sectiontitle"><h1>实测技能</h1><span>'+(demo?'历史样例':'本次出现过的规则')+'</span></div><p class="sub">按最近出现的轮次展示。相同条件下至少通过三次，最近八次达标率不低于 75%，最近一次也要通过。历史记录只用于风险提示。</p>'+(cards.join('')||'<div class="paper">还没有观察到匹配的实测技能。</div>');
+}
+function dialog(title,body){$('detail').innerHTML='<h2>'+safe(title)+'</h2>'+body;$('sheet').showModal();$('detail').parentElement.scrollTop=0}
+$('close').onclick=()=>$('sheet').close();
+$('sheet').onclick=e=>{if(e.target===$('sheet'))$('sheet').close()};
+$('help').onclick=()=>dialog('市政厅旁听指南',
+ '<p>'+(demo?'这里是离线预览。第 21、22 轮采用历史城市读数，项目、需求、警报、人物发言和裁决是为预览编写的示例。不会连接游戏或调用模型。':'用顶栏的执政风格按钮调整下一次决策。各局可独立发言、互相质疑，市长执行操作。旧会议保留当时的部门。')+'</p><h3>点选角色</h3><p>点击画面中的局长或右侧提案查看依据和复查条件。点击市长即可回到裁决。</p><h3>看懂数字</h3><p>彩色数值是本轮推进前后的差，供电满足率是全城已满足需求的比例。缺少采样时显示未采样。</p><h3>各局如何开会</h3><p>市长沿用当前思考设置。千问模式下，审计局、发展局和财政局有较多思考时间，其他局使用中档。点顶栏的模型按钮可切换执政团队，也可单次邀请 DeepSeek 参谋。特邀意见不直接执行。每次推进时十局并行参会，近一小时次数仅供统计。市长依据新读数决策，会后送达的发言会单独标注，不会混入下一轮。</p><p>采纳标记只根据市长明确给出的裁决。技能生效还需要实测验证。</p>');
+$('insights').onclick=()=>{
+ const m=display(),b=m.before,a=m.after||{};
+ let fields=[['cash','城市资金'],['balance','月度结余'],['population','居民人口'],['upkeep','维护费'],['tax','税收'],['loan','贷款'],['powerNeed','用电需求'],['powerServed','实际供电']];
+ let t=fields.filter(([k])=>k in b||k in a).map(([k,v])=>{
+ let d=a[k]-b[k];
+ return '<tr><td>'+v+'</td><td>'+fmt(b[k])+'</td><td>'+fmt(a[k])+'</td><td>'+diff(d)+'</td></tr>'
+ }).join('');
+ dialog('第 '+m.id+' 轮 · 数据复盘','<p>'+safe(m.action)+(Object.hasOwn(platforms,m.style)?' · '+platforms[m.style][0]+' · 施工回执 '+fmt(m.works)+' 笔':'')+'　·　推进 '+safe(m.hours)+' 个游戏小时</p><table><thead><tr><th>指标</th><th>推进前</th><th>推进后</th><th>变化</th></tr></thead><tbody>'+t+'</tbody></table><h3>观测记录</h3>'+
+ m.events.map(x=>'<p>'+safe(x)+'</p>').join('')+m.checks.map(x=>'<p>'+safe(x)+'</p>').join('')+
+ (!m.after?'<p>本轮还没有可对比的读数。</p>':'')+(m.sample?'<p class="sub">样本 '+safe(m.sample)+'</p>':'')+(demo?'<p class="sub">历史读数 · 部门台词与裁决为演示内容。</p>':''))
+};
+async function poll(){
+ try{
+ let r=await fetch('state',{cache:'no-store',signal:AbortSignal.timeout(9000)});
+ if(r.status===401||r.status===403){
+  data={meetings:[],mode:'live'};offline=true;
+  if($('sheet').open)$('sheet').close();
+  document.body.classList.remove('reading');render();
+  $('blank').querySelector('p').textContent='请重新打开本页并登录。';return
+ }
+ if(!r.ok)throw new Error('offline');
+ const next=await r.json();if(next.mode!=='live')throw new Error('unexpected');
+ if(next.syncedAt&&Math.abs(Date.parse(r.headers.get('Date'))-next.syncedAt)>30000)throw new Error('stale');
+ if(next.version!==data.version||next.calls!==data.calls||next.styleRev!==data.styleRev||next.modelRev!==data.modelRev||offline){
+ if(data.meetings.length&&next.meetings[0]?.id!==data.meetings[0]?.id&&!pinned){selected='mayor';playTone(660)}
+ data=next;offline=false;
+ if(pinned&&!data.meetings.some(x=>x.id===pinned))pinned=null;
+ render()
+ }
+ }catch(e){offline=true;render()}
+ finally{setTimeout(poll,1800)}
+}
+navigate('hall');
+if(!demo)poll();
+
+</script>
+</body></html>

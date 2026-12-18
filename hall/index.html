@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>城市议事厅 · AIRI-Council</title><style>/*STYLE*/</style></head>
+<body>
+<header><div class="wrap bar">
+ <div class="brand"><span id="logo"></span><div>城市议事厅<small>CS2 CITY HALL</small></div></div>
+ <nav aria-label="工作区">
+ <button data-page="hall" class="here">议事大厅</button>
+ <button data-page="ledger">会议记录</button>
+ <button data-page="skills">实测技能</button>
+ </nav>
+ <div class="mode"><span id="status"></span><button id="models" aria-haspopup="dialog" disabled>模型</button><button id="govern" aria-haspopup="dialog" disabled>执政风格</button><button id="sound" title="开启提示音" aria-label="开启提示音"></button><button id="help" title="了解市政厅" aria-label="了解市政厅">?</button></div>
+</div></header>
+<main class="wrap" id="main">
+<section id="hall">
+ <div class="top">
+ <div class="topic"><span id="turn"></span><h1 id="subject"></h1></div>
+ <div class="controls"><button id="goals" hidden aria-haspopup="dialog">发展目标</button><button id="older" aria-label="上一轮" title="上一轮"></button><button id="newer" aria-label="下一轮" title="下一轮"></button><button id="play" class="cta"></button></div>
+ </div>
+ <div class="stats" id="stats"></div>
+ <div class="grid">
+  <div class="stage">
+   <div id="room"><canvas aria-label="市长与各局局长围坐在城市沙盘前" id="scene" width="400" height="222"></canvas><div id="cast"></div></div>
+   <div id="speech" aria-live="polite"></div>
+  </div>
+  <aside class="board">
+   <div class="boardtop"><h2 id="boardtitle"></h2><span id="count"></span></div>
+   <div id="proposals"></div>
+   <button id="insights"></button>
+  </aside>
+ </div>
+ <section id="roadmap" class="paper" aria-label="城市发展路线图" hidden></section>
+ <section id="projects" class="paper" hidden aria-label="市政项目"></section>
+ <section class="alerts paper" id="alerts" hidden aria-label="全市警报与分工"></section>
+ <section id="market" hidden aria-label="市场需求与指标分工" class="paper"></section>
+ <section class="minutes" id="minutes" aria-label="会议对话">
+  <div class="chathead">
+   <h2><span id="talkIcon"></span>会议对话</h2><span id="talkStatus"></span>
+   <div class="switch"><button id="thisRound" aria-pressed="true">本轮</button><button id="allRounds" aria-pressed="false">全部</button></div>
+   <button id="expandChat" title="展开对话" aria-label="展开对话">⤢</button>
+  </div>
+  <div id="chatlog" role="log" aria-live="polite" tabindex="0" aria-label="发言时间线"></div>
+  <div class="chatfoot"><span id="chatNote"></span><button id="catchUp">↓ 最新发言</button></div>
+ </section>
+ <div class="bottom"><span id="legend"></span><span id="countinfo"></span></div>
+</section>
+<section id="ledger" hidden></section><section id="skills" hidden></section>
+<section id="blank" hidden><h1>等待市长召集会议</h1><p>市长取得城市读数并发出推进请求后，这里会显示第一场会议。</p></section>
+</main>
+<div id="styleNotice" role="status" hidden></div>
+<dialog id="sheet"><button id="close" aria-label="关闭">×</button><div id="detail"></div></dialog>
+<script>
+"use strict";
+const initial=/*BOOT*/;
+/*SCENE*/
+/*APP*/
+</script>
+</body></html>

@@ -1,0 +1,882 @@
+diff --git a/Agent/ModelProviders.cs b/Agent/ModelProviders.cs
+--- a/Agent/ModelProviders.cs
++++ b/Agent/ModelProviders.cs
+@@ -193,13 +193,29 @@ namespace airimayor.Agent
+                     request.Headers.Remove("x-opencode-session");
+                     request.Headers.Add("x-opencode-session", m_Conversation);
+                 }
+-                if (m_MaxTokensField == "max_tokens" && request.Content != null)
++                bool pgx = request.RequestUri.AbsoluteUri == "http://127.0.0.1:18739/v1/chat/completions";
++                if ((pgx || m_MaxTokensField == "max_tokens") && request.Content != null)
+                 {
+                     JsonObject body = JsonNode.Parse(await request.Content.ReadAsStringAsync().ConfigureAwait(false)).AsObject();
+-                    if (body.TryGetPropertyValue("max_completion_tokens", out JsonNode tokens))
++                    bool changed = false;
++                    if (pgx && (string)body["model"] == "city-hall-qwen")
++                    {
++                        // The installed Qwen template accepts low, medium and xhigh.
++                        var options = body["chat_template_kwargs"] as JsonObject;
++                        if (options == null) body["chat_template_kwargs"] = options = new JsonObject();
++                        body["reasoning_effort"] = "xhigh";
++                        options["reasoning_effort"] = "xhigh";
++                        options["enable_thinking"] = true;
++                        changed = true;
++                    }
++                    if (m_MaxTokensField == "max_tokens" && body.TryGetPropertyValue("max_completion_tokens", out JsonNode tokens))
+                     {
+                         body.Remove("max_completion_tokens");
+                         body["max_tokens"] = tokens;
++                        changed = true;
++                    }
++                    if (changed)
++                    {
+                         request.Content.Dispose();
+                         request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+                     }
+@@ -259,7 +275,10 @@ namespace airimayor.Agent
+                     foreach (FunctionCallContent call in message.Contents.OfType<FunctionCallContent>())
+                         raw.ToolCalls.Add(OpenAI.Chat.ChatToolCall.CreateFunctionToolCall(call.CallId, call.Name,
+                             new BinaryData(JsonSerializer.SerializeToUtf8Bytes(call.Arguments))));
+-                    raw.Patch.Set(m_Field, string.Concat(reasoning.Select(content => content.Text)));
++                    // A provider may return an empty reasoning part alongside a valid reply.
++                    // JsonPatch cannot serialize an empty encoded value on the next turn.
++                    string text = string.Concat(reasoning.Select(content => content.Text));
++                    if (text.Length > 0) raw.Patch.Set(m_Field, text);
+                     yield return new ChatMessage(message.Role, message.Contents) { RawRepresentation = raw };
+                 }
+                 if (images.Count > 0) yield return new ChatMessage(ChatRole.User, images);
+diff --git a/Mod.Tests/ModelProviderTests.cs b/Mod.Tests/ModelProviderTests.cs
+--- a/Mod.Tests/ModelProviderTests.cs
++++ b/Mod.Tests/ModelProviderTests.cs
+@@ -9,6 +9,31 @@ namespace airimayor.Tests
+ {
+     public sealed class ModelProviderTests
+     {
++        [Theory]
++        [InlineData(18739, "city-hall-qwen", "ok", true)]
++        [InlineData(18739, "city-hall-qwen", "guide", true)]
++        [InlineData(18739, "city-hall-qwen", "error", true)]
++        [InlineData(18739, "city-hall-qwen", null, true)]
++        [InlineData(18739, "other", "ok", false)]
++        [InlineData(18440, "city-hall-qwen", "ok", false)]
++        public async Task All_local_mayor_calls_request_xhigh(int port, string model, string result, bool local)
++        {
++            var handler = new ReplyHandler(Response(ModelProtocol.ChatCompletions));
++            var route = new ProviderConnections().Read(ModelProviders.Compatible)
++                .With(endpoint: $"http://127.0.0.1:{port}/v1", model: model, protocol: ModelProtocol.ChatCompletions);
++            using var client = ModelProviders.CreateChatClient(ModelCatalogSnapshot.Empty.Resolve(route), "city", handler);
++            await client.GetResponseAsync(result == null ? new[] { new ChatMessage(ChatRole.User, "Plan") } : new[]
++            {
++                new ChatMessage(ChatRole.User, "Inspect"),
++                new ChatMessage(ChatRole.Assistant, new[] {new FunctionCallContent("c", "get_services")}),
++                new ChatMessage(ChatRole.Tool, new[] {new FunctionResultContent("c", result)})
++            }, Options());
++            var body = JsonNode.Parse(Assert.Single(handler.Requests).Body);
++            Assert.Equal(local, body["chat_template_kwargs"]?["enable_thinking"]?.GetValue<bool>() == true);
++            Assert.Equal(local ? "xhigh" : null, (string)body["reasoning_effort"]);
++            Assert.Equal(local ? "xhigh" : null, (string)body["chat_template_kwargs"]?["reasoning_effort"]);
++        }
++
+         [Fact]
+         public void Provider_switching_and_serialization_preserve_independent_connections()
+         {
+@@ -209,6 +234,38 @@ namespace airimayor.Tests
+             Assert.True(JsonNode.Parse(Assert.Single(handler.Requests).Body)["stream"].GetValue<bool>());
+         }
+ 
++        [Theory]
++        [InlineData(false)]
++        [InlineData(true)]
++        public async Task Empty_reasoning_in_history_preserves_the_reply_and_tool_calls(bool streaming)
++        {
++            var protocol = ModelProtocol.ChatCompletions;
++            var handler = new ReplyHandler(streaming ? StreamResponse(protocol) : Response(protocol)) { Streaming = streaming };
++            var connection = new ProviderConnections().Read(ModelProviders.Compatible)
++                .With(endpoint: "http://127.0.0.1:18739/v1", model: "city-hall-qwen", protocol: protocol);
++            using var client = ModelProviders.CreateChatClient(ModelCatalogSnapshot.Empty.Resolve(connection), "city", handler);
++            var history = new[]
++            {
++                new ChatMessage(ChatRole.User, "Check services."),
++                new ChatMessage(ChatRole.Assistant, new AIContent[] {
++                    new TextReasoningContent(""), new TextContent("Checking."), new FunctionCallContent("svc", "get_services") }),
++                new ChatMessage(ChatRole.Tool, new[] { new FunctionResultContent("svc", "Ready") }),
++                new ChatMessage(ChatRole.Assistant, new AIContent[] { new TextReasoningContent(""), new TextContent("Ready.") }),
++                new ChatMessage(ChatRole.User, "Continue."),
++            };
++            if (streaming)
++                await client.GetStreamingResponseAsync(history, Options()).ToChatResponseAsync();
++            else
++                await client.GetResponseAsync(history, Options());
++            var sent = JsonNode.Parse(Assert.Single(handler.Requests).Body)["messages"].AsArray();
++            Assert.Null(sent[1]["reasoning_content"]);
++            Assert.Equal("svc", (string)sent[1]["tool_calls"][0]["id"]);
++            Assert.Equal("svc", (string)sent[2]["tool_call_id"]);
++            Assert.Null(sent[3]["reasoning_content"]);
++            Assert.Equal("Ready.", (string)sent[3]["content"]);
++            Assert.Equal("Continue.", (string)sent[4]["content"]);
++        }
++
+         [Fact]
+         public async Task Catalog_compatibility_keeps_reasoning_on_a_tool_round_trip_and_uses_the_declared_token_field()
+         {
+diff --git a/Mod/CS2MCP/BridgeToolSystem.cs b/Mod/CS2MCP/BridgeToolSystem.cs
+--- a/Mod/CS2MCP/BridgeToolSystem.cs
++++ b/Mod/CS2MCP/BridgeToolSystem.cs
+@@ -84,6 +84,7 @@ namespace CS2MCP
+         private int m_PendingOperationalResourceSampleCount;
+         private float m_PendingOperationalResourceMaxConcentration;
+         private ZoneType m_PendingZone;
++        private bool m_PendingVacantLandOnly;
+         private float2 m_PendingZoneCenter;
+         private float m_PendingZoneRadius;
+         private float2 m_PendingZoneSize;
+@@ -457,6 +458,7 @@ namespace CS2MCP
+             }
+             m_PendingKind = OperationKind.Zone;
+             m_PendingZone = zone;
++            m_PendingVacantLandOnly = AgentUISystem.PgxPlaying;
+             m_PendingLabel = label;
+             m_PendingZoneCenter = center;
+             m_PendingZoneSize = size;
+@@ -642,6 +644,7 @@ namespace CS2MCP
+         {
+             const float cellSize = 8f;
+             int cellsChanged = 0;
++            int cellsProtected = 0;
+             int blocksTouched = 0;
+             EntityCommandBuffer commandBuffer = m_ToolOutputBarrier.CreateCommandBuffer();
+             using (EntityQuery query = EntityManager.CreateEntityQuery(new EntityQueryDesc
+@@ -681,8 +684,7 @@ namespace CS2MCP
+                             }
+                             Cell cell = cells[index];
+                             if ((cell.m_State & CellFlags.Visible) == 0
+-                                || (cell.m_State & (CellFlags.Blocked | CellFlags.Overridden)) != 0
+-                                || cell.m_Zone.Equals(m_PendingZone))
++                                || (cell.m_State & (CellFlags.Blocked | CellFlags.Overridden)) != 0)
+                             {
+                                 continue;
+                             }
+@@ -691,6 +693,16 @@ namespace CS2MCP
+                             {
+                                 continue;
+                             }
++                            if (m_PendingVacantLandOnly && ((cell.m_State & CellFlags.Occupied) != 0
++                                || !cell.m_Zone.Equals(ZoneType.None)))
++                            {
++                                cellsProtected++;
++                                continue;
++                            }
++                            if (cell.m_Zone.Equals(m_PendingZone))
++                            {
++                                continue;
++                            }
+                             cell.m_Zone = m_PendingZone;
+                             cells[index] = cell;
+                             blockCells++;
+@@ -723,6 +735,13 @@ namespace CS2MCP
+                     ? "no zonable cells found in shape - zone cells only exist along roads and must be unoccupied"
+                     : "zoned; buildings grow after set_simulation advance",
+             };
++            if (m_PendingVacantLandOnly)
++            {
++                payload["cellsSkippedProtected"] = cellsProtected;
++                payload["note"] = cellsChanged == 0
++                    ? "No new zoning. Existing zones and occupied lots are protected. Find unzoned frontage along a road."
++                    : "Zoned only vacant, unzoned frontage. Existing zones and occupied lots were preserved. Check growth and demand after time passes.";
++            }
+             CompletePending(BridgeResponse.Json(payload));
+         }
+ 
+@@ -1596,6 +1615,8 @@ namespace CS2MCP
+                     Snap.None,
+                     AgeMask.Mature,
+                     false,
++                    0f,   // Explicit tree age in game 1.7.
++                    false, // Normal placement, no decoration mode.
+                     default(PlacementOverrides),
+                     default(JobHandle));
+                 handle.Complete();
+diff --git a/Mod/CS2MCP/RequestHandlers.Build.cs b/Mod/CS2MCP/RequestHandlers.Build.cs
+--- a/Mod/CS2MCP/RequestHandlers.Build.cs
++++ b/Mod/CS2MCP/RequestHandlers.Build.cs
+@@ -346,6 +346,8 @@ namespace CS2MCP
+                                 locked = IsLocked(entity),
+                                 lotSize,
+                                 footprintMeters,
++                                costs = airimayor.Host.AgentUISystem.PgxPlaying && category == "building"
++                                    ? BuildingCosts(entity) : null,
+                                 widthM,
+                                 road,
+                             });
+@@ -360,12 +362,37 @@ namespace CS2MCP
+                 role = requestedRole,
+                 totalMatches = total,
+                 returned = results.Count,
+-                note = "use the exact 'name' value with place_building; locked prefabs need milestone progress",
++                note = "use the exact 'name' value with place_building; locked prefabs need milestone progress"
++                    + (airimayor.Host.AgentUISystem.PgxPlaying && category == "building"
++                        ? ". Compare base prices before choosing. Missing prices are unknown. Cash upkeep excludes variable supplies, staffing and budget adjustments. Recheck get_budget after a sample." : ""),
+                 stalenessWarning = LockStalenessWarning,
+                 prefabs = results,
+             });
+         }
+ 
++        // Base values only. The live service budget can differ after a building opens.
++        private object BuildingCosts(Entity entity)
++        {
++            uint? construction = EntityManager.HasComponent<PlaceableObjectData>(entity)
++                ? EntityManager.GetComponentData<PlaceableObjectData>(entity).m_ConstructionCost : (uint?)null;
++            long? upkeep = null;
++            List<string> supplies = null;
++            if (EntityManager.HasBuffer<ServiceUpkeepData>(entity))
++            {
++                var entries = EntityManager.GetBuffer<ServiceUpkeepData>(entity, isReadOnly: true);
++                for (int i = 0; i < entries.Length; i++)
++                {
++                    var item = entries[i].m_Upkeep;
++                    if (item.m_Resource == Game.Economy.Resource.Money)
++                        upkeep = (upkeep ?? 0) + item.m_Amount;
++                    else if (item.m_Amount > 0)
++                        (supplies ??= new List<string>()).Add(item.m_Resource.ToString());
++                }
++            }
++            if (construction == null && upkeep == null && supplies == null) return null;
++            return new { baseConstruction = construction, baseCashUpkeep = upkeep, extraSupplies = supplies };
++        }
++
+         private static readonly HashSet<string> kPrefabRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+         {
+             "power",
+@@ -466,7 +493,7 @@ namespace CS2MCP
+             }
+             if (IsLocked(prefabEntity))
+             {
+-                return BridgeResponse.Error(BridgeErrorKind.Conflict, $"prefab '{prefab.name}' is locked (milestone not reached)");
++                return BridgeResponse.Error(BridgeErrorKind.Conflict, $"prefab '{prefab.name}' is locked. Verify tutorial, service and development requirements before retrying.");
+             }
+             if (IsMenuCurbObject(prefabEntity))
+             {
+diff --git a/Mod/CS2MCP/RequestHandlers.Management.cs b/Mod/CS2MCP/RequestHandlers.Management.cs
+--- a/Mod/CS2MCP/RequestHandlers.Management.cs
++++ b/Mod/CS2MCP/RequestHandlers.Management.cs
+@@ -1,5 +1,6 @@
+ using System;
+ using System.Collections.Generic;
++using airimayor.Host;
+ using Game.City;
+ using Game.Prefabs;
+ using Game.Simulation;
+@@ -48,7 +49,9 @@ namespace CS2MCP
+                     dailyPayment = current.m_DailyPayment,
+                 },
+                 creditworthiness = loans.Creditworthiness,
+-                note = "set the loan principal with set_budget(kind=loan, value=N) (0 repays fully, max = creditworthiness)",
++                note = AgentUISystem.PgxPlaying
++                    ? "set_budget(kind=loan, value=N) requests a total principal. Repayment requires available cash. Borrowing adds interest, not recurring income."
++                    : "set the loan principal with set_budget(kind=loan, value=N) (0 repays fully, max = creditworthiness)",
+             });
+         }
+ 
+@@ -64,6 +67,20 @@ namespace CS2MCP
+             }
+             int amount = (int)amountFloat;
+             LoanSystem loans = World.GetOrCreateSystemManaged<LoanSystem>();
++            if (AgentUISystem.PgxPlaying)
++            {
++                LoanInfo before = loans.CurrentLoan;
++                LoanInfo quote = loans.RequestLoanOffer(amount);
++                loans.ChangeLoan(amount);
++                return BridgeResponse.Json(new
++                {
++                    requestedAmount = amount,
++                    beforeLoan = new { amount = before.m_Amount, dailyPayment = before.m_DailyPayment, dailyInterestRate = before.m_DailyInterestRate },
++                    offer = new { amount = quote.m_Amount, dailyPayment = quote.m_DailyPayment, dailyInterestRate = quote.m_DailyInterestRate },
++                    note = "Loan change requested. The offer is provisional. Repayment requires cash and borrowing is capped by creditworthiness. "
++                        + "Let a little game time pass, then verify currentLoan with get_budget(kind=loan) and interest with get_budget(kind=summary).",
++                });
++            }
+             int applied = math.clamp(amount, 0, loans.Creditworthiness);
+             LoanInfo offer = loans.RequestLoanOffer(applied);
+             loans.ChangeLoan(applied);
+diff --git a/Mod/CS2MCP/RequestHandlers.Zoning.cs b/Mod/CS2MCP/RequestHandlers.Zoning.cs
+--- a/Mod/CS2MCP/RequestHandlers.Zoning.cs
++++ b/Mod/CS2MCP/RequestHandlers.Zoning.cs
+@@ -1,5 +1,6 @@
+ using System;
+ using System.Collections.Generic;
++using airimayor.Host;
+ using Game.City;
+ using Game.Prefabs;
+ using Game.Simulation;
+@@ -96,7 +97,9 @@ namespace CS2MCP
+ 
+             return BridgeResponse.Json(new
+             {
+-                note = "use 'name' with zone; zone 'None' clears zoning (dezone). Generic names automatically resolve to the current map theme when a themed variant exists",
++                note = AgentUISystem.PgxPlaying
++                    ? "Use 'name' with zone on vacant, unzoned frontage. Existing zones and occupied lots are protected from rezoning and clearing."
++                    : "use 'name' with zone; zone 'None' clears zoning (dezone). Generic names automatically resolve to the current map theme when a themed variant exists",
+                 stalenessWarning = LockStalenessWarning,
+                 zones,
+             });
+@@ -150,7 +153,9 @@ namespace CS2MCP
+             error = null;
+             if (!request.Query.TryGetValue("zone", out string zoneName) || string.IsNullOrEmpty(zoneName))
+             {
+-                error = BridgeResponse.Error(BridgeErrorKind.InvalidArguments, "provide ?zone=<name from /zones, or 'None' to dezone>");
++                error = BridgeResponse.Error(BridgeErrorKind.InvalidArguments, AgentUISystem.PgxPlaying
++                    ? "provide a zone name from list_zone_types for vacant, unzoned frontage"
++                    : "provide ?zone=<name from /zones, or 'None' to dezone>");
+                 return false;
+             }
+             if (string.Equals(zoneName, "None", StringComparison.OrdinalIgnoreCase))
+diff --git a/Mod/Host/AgentUISystem.Conversations.cs b/Mod/Host/AgentUISystem.Conversations.cs
+--- a/Mod/Host/AgentUISystem.Conversations.cs
++++ b/Mod/Host/AgentUISystem.Conversations.cs
+@@ -146,6 +146,7 @@ namespace airimayor.Host
+             {
+                 var command = JsonNode.Parse(json).AsObject();
+                 string action = (string)command["action"];
++                if (action != "rename") EndPgx("player selected a conversation", true);
+                 string id = (string)command["id"];
+                 if (action == "rename")
+                 {
+diff --git a/Mod/Host/AgentUISystem.cs b/Mod/Host/AgentUISystem.cs
+--- a/Mod/Host/AgentUISystem.cs
++++ b/Mod/Host/AgentUISystem.cs
+@@ -110,6 +110,7 @@ namespace airimayor.Host
+                 ValueReaders.Create<string>()));
+ 
+             BindConversations();
++            BindPgx();
+             Setting.HeadApplied += OnHeadApplied;
+             PushState();
+         }
+@@ -146,6 +147,7 @@ namespace airimayor.Host
+ 
+         private void LeaveGameSession()
+         {
++            LeavePgx();
+             m_OpenWhenCityReady = false;
+             ClearPointedPlaces();
+             CloseSession();
+@@ -174,6 +176,7 @@ namespace airimayor.Host
+                 Interlocked.Exchange(ref m_Sending, 1);
+                 m_Session.Prompt(places.Count == 0 ? words : PointedPlaceText.Compose(words, places),
+                     places.Count == 0 ? words : words.Trim(), places.Count == 0 ? null : PointedPlaceText.ToJson(places));
++                TrackPgxInput(true);
+             }
+             catch (Exception error) when (IsConversationError(error))
+             {
+@@ -241,6 +244,7 @@ namespace airimayor.Host
+ 
+         private void OnInterrupt()
+         {
++            EndPgx("player stopped", true);
+             if (!IsInLoadedCity())
+             {
+                 return;
+@@ -310,7 +314,11 @@ namespace airimayor.Host
+         {
+             base.OnUpdate();
+             if (Interlocked.Exchange(ref m_Reopen, 0) == 1 && m_Conversations != null && IsInLoadedCity())
++            {
++                EndPgx("settings changed", true);
++                PgxProfile = null;
+                 Select(m_Chat, AgentHead.Key(Setting.AppliedMayor));
++            }
+             if (m_OpenWhenCityReady && IsInLoadedCity())
+             {
+                 m_OpenWhenCityReady = false;
+@@ -321,6 +329,7 @@ namespace airimayor.Host
+             while (processed < MaxEventsPerUpdate && TryDequeueForUi(out SessionUpdate agentEvent))
+             {
+                 JsonObject update = JsonNode.Parse(agentEvent.ToJsonString()).AsObject();
++                PgxEvent(agentEvent);
+                 update["session"] = m_Session.Record.SessionId;
+                 m_EventBinding.Trigger(update.ToJsonString());
+                 processed++;
+@@ -329,6 +338,7 @@ namespace airimayor.Host
+             {
+                 PushState();
+             }
++            UpdatePgx();
+             PublishPointedPlaces();
+         }
+ 
+@@ -394,6 +404,7 @@ namespace airimayor.Host
+         [Preserve]
+         protected override void OnDestroy()
+         {
++            LeavePgx();
+             Setting.HeadApplied -= OnHeadApplied;
+             m_Saves.Capture = null;
+             CloseSession();
+diff --git a/Mod/Host/Cs2AgentTools.cs b/Mod/Host/Cs2AgentTools.cs
+--- a/Mod/Host/Cs2AgentTools.cs
++++ b/Mod/Host/Cs2AgentTools.cs
+@@ -42,6 +42,12 @@ namespace airimayor.Host
+         public IReadOnlyList<AgentToolDeclaration> List(bool visionAvailable)
+         {
+             var listed = new List<AgentToolDeclaration>();
++            if (AgentUISystem.IsPgx)
++            {
++                listed.Add(PgxLibrary.Search);
++                listed.Add(PgxLibrary.Read);
++                listed.Add(PgxLibrary.Propose);
++            }
+             foreach (ToolDefinition tool in ToolCatalog.Tools)
+             {
+                 if (!IsAllowed(tool.Name, visionAvailable))
+@@ -63,6 +69,9 @@ namespace airimayor.Host
+             string argumentsJson,
+             CancellationToken cancellationToken)
+         {
++            if (AgentUISystem.PgxPlaying && (name == PgxLibrary.Search.Name ||
++                name == PgxLibrary.Read.Name || name == PgxLibrary.Propose.Name))
++                return await PgxLibrary.InvokeAsync(name, argumentsJson, cancellationToken);
+             ToolDefinition tool = ToolCatalog.Find(name);
+             if (tool == null || !IsAllowed(name, Setting.StaticVisionTools))
+             {
+@@ -84,10 +93,13 @@ namespace airimayor.Host
+             ToolInvocationResult invoked = await AgentToolBridge.InvokeAsync(
+                 tool, argumentsJson, IsWrite(name), cancellationToken);
+             byte[] image = invoked.ImagePng;
++            string result = invoked.Text;
++            if (AgentUISystem.PgxPlaying && image == null)
++                result = await PgxLibrary.Observe(name, result, cancellationToken);
+             return new AgentToolResult
+             {
+                 Success = invoked.Success,
+-                Text = invoked.Text,
++                Text = result,
+                 ImagePng = image,
+                 ImageCaption = ImageCaption(name),
+                 PreviewJpeg = invoked.PreviewBytes,
+diff --git a/Mod/Setting.cs b/Mod/Setting.cs
+--- a/Mod/Setting.cs
++++ b/Mod/Setting.cs
+@@ -226,7 +226,7 @@ namespace airimayor
+ 
+         internal MayorSelection CaptureMayor() => new MayorSelection(MayorSource, ExternalAgent, Connection, AgentHead.Catalog.Current);
+         internal void CaptureAppliedMayor() => m_Applied = CaptureMayor();
+-        internal static MayorSelection AppliedMayor => Instance?.m_Applied ??
++        internal static MayorSelection AppliedMayor => AgentUISystem.PgxProfile ?? Instance?.m_Applied ??
+             new MayorSelection(AgentHead.BuiltIn, "", new ProviderConnections().Read(""), ModelCatalogSnapshot.Empty);
+ 
+         // ---- Agent ---------------------------------------
+@@ -270,13 +270,13 @@ namespace airimayor
+         public static bool StaticAllowConstruction => Instance?.AllowConstruction ?? true;
+         public static bool StaticAllowProgressionPurchases =>
+             Instance?.AllowProgressionPurchases ?? true;
+-        public static bool StaticAllowDemolition => Instance?.AllowDemolition ?? true;
++        public static bool StaticAllowDemolition => !AgentUISystem.IsPgx && (Instance?.AllowDemolition ?? true);
+         public static bool StaticAllowTreasury => Instance?.AllowTreasury ?? true;
+         public static bool StaticAllowClock => Instance?.AllowClock ?? true;
+-        public static bool StaticAllowSave => Instance?.AllowSave ?? false;
+-        public static bool StaticAllowDiagnostics => Instance?.AllowDiagnostics ?? false;
+-        public static bool StaticAllowPanel => Instance?.AllowPanel ?? false;
+-        public static bool StaticVisionTools => Instance?.VisionTools ?? true;
++        public static bool StaticAllowSave => !AgentUISystem.IsPgx && (Instance?.AllowSave ?? false);
++        public static bool StaticAllowDiagnostics => !AgentUISystem.IsPgx && (Instance?.AllowDiagnostics ?? false);
++        public static bool StaticAllowPanel => !AgentUISystem.IsPgx && (Instance?.AllowPanel ?? false);
++        public static bool StaticVisionTools => !AgentUISystem.IsPgx && (Instance?.VisionTools ?? true);
+ 
+         public static event Action HeadApplied;
+ 
+diff --git a/Mod/UI/src/mods/bindings.ts b/Mod/UI/src/mods/bindings.ts
+--- a/Mod/UI/src/mods/bindings.ts
++++ b/Mod/UI/src/mods/bindings.ts
+@@ -5,6 +5,8 @@ import mod from "mod.json";
+ // The C# side lives in Mod/Host/AgentUISystem.cs (group "airimayor").
+ export const agentState$ = bindValue<string>(mod.id, "state", "{}");
+ export const agentEvents$ = bindEvent<string>(mod.id, "event");
++export const pgxStatus$ = bindValue<string>(mod.id, "pgx", "");
++export const stopPgx = (): void => trigger(mod.id, "pgxStop");
+ 
+ export const sendChatMessage = (text: string): void => {
+   trigger(mod.id, "send", text);
+diff --git a/Mod/UI/src/mods/chat/chat-panel.tsx b/Mod/UI/src/mods/chat/chat-panel.tsx
+--- a/Mod/UI/src/mods/chat/chat-panel.tsx
++++ b/Mod/UI/src/mods/chat/chat-panel.tsx
+@@ -1,7 +1,8 @@
+ import type { ReactNode } from "react";
+-import { useRef, useState } from "react";
++import { useEffect, useRef, useState } from "react";
++import { pgxStatus$, stopPgx } from "mods/bindings";
+ import type { CSSProperties, MouseEvent as ReactMouseEvent } from "react";
+-import { FOCUS_AUTO, Panel, Portal } from "cs2/ui";
++import { Portal } from "cs2/ui";
+ import { useChat } from "./use-chat";
+ import { useChatText } from "./locale";
+ import { MessageList } from "./message-list";
+@@ -22,7 +23,7 @@ import {
+ } from "./panel-frame";
+ import styles from "./chat.module.scss";
+ 
+-const FRAME_KEY = "cityagent.panel.frame";
++const FRAME_KEY = "cityagent.panel.frame.v2";
+ const LIMITS: PanelSizeLimits = { minWidth: PANEL_MIN_WIDTH, minHeight: PANEL_MIN_HEIGHT };
+ 
+ const loadFrame = (): PanelFrame | null => {
+@@ -94,6 +95,12 @@ const measureFrame = (node: HTMLElement): PanelFrame => {
+ 
+ export const ChatPanel = ({ children }: { children?: ReactNode }) => {
+   const chat = useChat();
++  const [pgxStatus, setPgxStatus] = useState("");
++  useEffect(() => {
++    const subscription = pgxStatus$.subscribe(setPgxStatus);
++    setPgxStatus(subscription.value);
++    return () => subscription.dispose();
++  }, []);
+   const text = useChatText();
+   const open = usePanelOpen();
+   const [frame, setFrame] = useState<PanelFrame | null>(loadFrame);
+@@ -199,26 +206,32 @@ export const ChatPanel = ({ children }: { children?: ReactNode }) => {
+           style={frameStyle}
+           onMouseDown={onDockMouseDown}
+         >
+-          <Panel
+-            header={chat.conversation?.title || text("Title", "AIRI Mayor")}
+-            focusKey={FOCUS_AUTO}
+-            className={styles.panelColumn}
+-            onClose={() => setPanelOpen(false)}
+-            footer={
+-              <Composer
+-                loading={chat.session === "" || chat.conversation?.ready === false}
+-                busy={chat.busy}
+-                onSend={chat.send}
+-                onInterrupt={chat.interrupt}
+-              />
+-            }
+-          >
++          <div className={styles.panelColumn}>
++            <div className={styles.panelHeading}>
++              <span className={styles.headingTitle}>{pgxStatus ? "市政厅 · 千问市长" : chat.conversation?.title || text("Title", "AIRI Mayor")}</span>
++              {pgxStatus && <span className={styles.effort}>本地模型</span>}
++              <button className={styles.closePanel} aria-label="关闭面板" onClick={() => setPanelOpen(false)}>×</button>
++            </div>
+             {chat.conversation && <ConversationControls conversation={chat.conversation} busy={chat.busy} />}
++            {pgxStatus && (
++              <div className={styles.mayorStatus}>
++                <span>{pgxStatus}</span>
++                <button onClick={stopPgx}>{text("Composer.Stop", "Stop")} · City Hall</button>
++              </div>
++            )}
+             {chat.notice && <div className={styles.conversationNotice} role="status">{chat.notice}</div>}
+             <StatusBar status={chat.status} busy={chat.busy} pending={chat.pending} />
+-            <PlanStrip plan={chat.plan} />
+-            <MessageList lines={chat.lines} busy={chat.busy} />
+-          </Panel>
++            {(!pgxStatus || (chat.plan?.length ?? 0) > 0) && <PlanStrip plan={chat.plan} />}
++            <div className={styles.transcriptSlot}>
++              <MessageList key={chat.session} lines={chat.lines} busy={chat.busy} />
++            </div>
++            <Composer
++              loading={chat.session === "" || chat.conversation?.ready === false}
++              busy={chat.busy}
++              onSend={chat.send}
++              onInterrupt={chat.interrupt}
++            />
++          </div>
+           {RESIZE_HANDLES.map((handle) => (
+             <span
+               key={handle.edge}
+diff --git a/Mod/UI/src/mods/chat/chat.module.scss b/Mod/UI/src/mods/chat/chat.module.scss
+--- a/Mod/UI/src/mods/chat/chat.module.scss
++++ b/Mod/UI/src/mods/chat/chat.module.scss
+@@ -11,10 +11,11 @@ $cardInsetInline: 8rem;
+ 
+ .dock {
+   position: absolute;
+-  width: 330rem;
++  width: 490rem;
++  max-width: 92vw;
+   top: 60rem;
+   right: 10rem;
+-  bottom: 179rem;
++  bottom: 105rem;
+   display: flex;
+   flex-direction: column;
+   pointer-events: auto;
+@@ -118,6 +119,7 @@ $cardInsetInline: 8rem;
+ .dock .panelColumn {
+   display: flex;
+   flex-direction: column;
++  width: 100%;
+   height: 100%;
+   min-height: 0;
+   background-color: rgba(16, 20, 28, 0.94);
+@@ -127,6 +129,47 @@ $cardInsetInline: 8rem;
+   animation: panelEntry 0.2s;
+ }
+ 
++.panelHeading, .mayorStatus {
++  display: flex;
++  flex-direction: row;
++  align-items: center;
++  flex: 0 0 auto;
++  background-color: #101b28;
++  color: #eaf2fb;
++  padding: 7rem 12rem;
++}
++.headingTitle, .mayorStatus span {
++  flex: 1 1 0%;
++  min-width: 0;
++  overflow-wrap: break-word;
++  font-size: 14rem;
++}
++.headingTitle {
++  font-size: 17rem;
++  color: #83dafa;
++  font-weight: bold;
++}
++.effort, .mayorStatus button, .older {
++  font-size: 12rem;
++  padding: 4rem 8rem;
++  border-radius: 4rem;
++  background-color: #224453;
++  color: #aceddc;
++}
++.closePanel {
++  font-size: 22rem;
++  color: #eef2f9;
++  padding: 0 4rem;
++  margin-left: 12rem;
++}
++.mayorStatus button {
++  color: #ffd5c3;
++  background-color: #4f3030;
++}
++.closePanel:hover, .mayorStatus button:hover, .older:hover {
++  background-color: #366088;
++}
++
+ @keyframes panelEntry {
+   0% {
+     right: -10rem;
+@@ -357,9 +400,20 @@ $cardInsetInline: 8rem;
+   color: #9aa3b5;
+ }
+ 
++.transcriptSlot {
++  position: relative;
++  flex: 1 1 0%;
++  min-height: 72rem;
++  min-width: 0;
++  width: 100%;
++  overflow: hidden;
++}
++
+ .messageList {
+-  flex: 1 1 96rem;
+-  min-height: 48rem;
++  position: absolute;
++  top: 0;
++  left: 0;
++  height: 100%;
+   min-width: 0;
+   width: 100%;
+ }
+@@ -367,6 +421,9 @@ $cardInsetInline: 8rem;
+ .messageRows {
+   display: flex;
+   flex-direction: column;
++  flex-shrink: 0;
++  width: 100%;
++  box-sizing: border-box;
+   min-width: 0;
+   gap: 8rem;
+   padding: 10rem $panelInset;
+@@ -381,10 +438,11 @@ $cardInsetInline: 8rem;
+ }
+ 
+ .messageRow {
++  flex-shrink: 0;
+   min-width: 0;
+   padding: $cardInsetBlock $cardInsetInline;
+   border-radius: 4rem;
+-  font-size: 13rem;
++  font-size: 15rem;
+   line-height: 1.4;
+ }
+ 
+@@ -486,6 +544,7 @@ $cardInsetInline: 8rem;
+ 
+ .markdownTableViewport {
+   min-width: 0;
++  width: 100%;
+ }
+ 
+ .markdownTable {
+@@ -495,11 +554,13 @@ $cardInsetInline: 8rem;
+ 
+ .markdownTableRow {
+   display: flex;
++  flex-direction: row;
++  flex-shrink: 0;
+ }
+ 
+ .markdownCell {
+-  flex: 1 1 0%;
+-  min-width: 64rem;
++  flex: 1 0 144rem;
++  min-width: 144rem;
+   padding: 4rem 6rem;
+   background-color: rgba(0, 0, 0, 0.18);
+   border: 1rem solid rgba(180, 202, 232, 0.25);
+@@ -577,10 +638,11 @@ $cardInsetInline: 8rem;
+ }
+ 
+ .toolRow {
++  flex-shrink: 0;
+   min-width: 0;
+   border-radius: 4rem;
+   background-color: rgba(255, 255, 255, 0.07);
+-  font-size: 12rem;
++  font-size: 14rem;
+ }
+ 
+ .toolHeader {
+@@ -682,10 +744,10 @@ $cardInsetInline: 8rem;
+ .toolPre {
+   margin: 0;
+   padding: 4rem 6rem;
+-  max-height: 120rem;
++  max-height: 280rem;
+   overflow: auto;
+   font-family: monospace;
+-  font-size: 11rem;
++  font-size: 13rem;
+   background-color: rgba(0, 0, 0, 0.35);
+   border-radius: 3rem;
+   color: #dfe6f2;
+@@ -704,6 +766,7 @@ $cardInsetInline: 8rem;
+ }
+ 
+ .composer {
++  flex: 0 0 auto;
+   position: relative;
+   padding: 8rem ($panelInset + $scrollGutter) $panelInset $panelInset;
+   background-color: rgba(10, 13, 18, 0.94);
+diff --git a/Mod/UI/src/mods/chat/message-list.tsx b/Mod/UI/src/mods/chat/message-list.tsx
+--- a/Mod/UI/src/mods/chat/message-list.tsx
++++ b/Mod/UI/src/mods/chat/message-list.tsx
+@@ -2,7 +2,7 @@
+ // only while the player is already near the bottom, so reading history up
+ // above is never yanked away.
+ 
+-import { useCallback, useEffect, useRef } from "react";
++import { useCallback, useEffect, useRef, useState } from "react";
+ import { Scrollable } from "cs2/ui";
+ import type { ChatLine } from "./chat-types";
+ import { useChatText } from "./locale";
+@@ -21,6 +21,8 @@ export const MessageList = ({ lines, busy }: MessageListProps) => {
+   // Scrollable forwards its ref to the scroll container; the game no longer
+   // exports a ScrollController class to reach it through.
+   const listRef = useRef<HTMLDivElement | null>(null);
++  const [limit, setLimit] = useState(100);
++  const anchor = useRef<number | null>(null);
+   const followBottom = useRef(true);
+   const rememberScrollPosition = useCallback(() => {
+     const view = listRef.current;
+@@ -31,10 +33,17 @@ export const MessageList = ({ lines, busy }: MessageListProps) => {
+ 
+   useEffect(() => {
+     const view = listRef.current;
+-    if (view && followBottom.current) {
+-      view.scrollTop = view.scrollHeight;
+-    }
+-  }, [lines]);
++    if (!view) return;
++    const update = window.requestAnimationFrame(() => {
++      if (anchor.current !== null) {
++        view.scrollTop = view.scrollHeight - anchor.current;
++        anchor.current = null;
++      } else if (followBottom.current) {
++        view.scrollTop = view.scrollHeight;
++      }
++    });
++    return () => window.cancelAnimationFrame(update);
++  }, [lines, limit]);
+ 
+   const last = lines[lines.length - 1];
+   const showThinking =
+@@ -57,7 +66,14 @@ export const MessageList = ({ lines, busy }: MessageListProps) => {
+             {text("Empty", "Ask AIRI to build, zone, or fix city services.")}
+           </div>
+         ) : null}
+-        {lines.map((line) => (
++        {lines.length > limit && (
++          <button className={styles.older} onClick={() => {
++            const view = listRef.current;
++            if (view) anchor.current = view.scrollHeight - view.scrollTop;
++            setLimit((n) => n + 100);
++          }}>查看更早的记录</button>
++        )}
++        {lines.slice(-limit).map((line) => (
+           <MessageRow key={line.id} line={line} />
+         ))}
+         {showThinking ? (
+diff --git a/Mod/airimayor.csproj b/Mod/airimayor.csproj
+--- a/Mod/airimayor.csproj
++++ b/Mod/airimayor.csproj
+@@ -15,8 +15,15 @@
+ 	</ItemGroup>
+ 	
+ 	<!--Imports must be after PropertyGroup block-->
+-	<Import Project="$([System.Environment]::GetEnvironmentVariable('CSII_TOOLPATH', 'EnvironmentVariableTarget.User'))\Mod.props" />
+-	<Import Project="$([System.Environment]::GetEnvironmentVariable('CSII_TOOLPATH', 'EnvironmentVariableTarget.User'))\Mod.targets" />
++	<Import Condition="'$(PGXManaged)' == ''" Project="$([System.Environment]::GetEnvironmentVariable('CSII_TOOLPATH', 'EnvironmentVariableTarget.User'))\Mod.props" />
++	<Import Condition="'$(PGXManaged)' == ''" Project="$([System.Environment]::GetEnvironmentVariable('CSII_TOOLPATH', 'EnvironmentVariableTarget.User'))\Mod.targets" />
++	<PropertyGroup Condition="'$(PGXManaged)' != ''">
++		<TargetFramework>net48</TargetFramework>
++		<LangVersion>latest</LangVersion>
++		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
++		<ManagedFullPath>$(PGXManaged)</ManagedFullPath>
++		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
++	</PropertyGroup>
+ 
+ 	<ItemGroup>
+ 		<Reference Include="Game">
+@@ -73,6 +80,9 @@
+ 		<Reference Include="Unity.Mathematics">
+ 			<Private>false</Private>
+ 		</Reference>
++		<Reference Include="System.IO.Compression">
++			<Private>false</Private>
++		</Reference>
+ 		<Reference Include="System.Net.Http">
+ 			<Private>false</Private>
+ 		</Reference>
+@@ -113,9 +123,17 @@
+ 	</ItemGroup>
+ 
+ 	<ItemGroup>
+-		<None Include="$(ModPropsFile)" Link="Properties\Mod.props" />
+-		<None Include="$(ModTargetsFile)" Link="Properties\Mod.targets" />
++		<None Condition="'$(ModPropsFile)' != ''" Include="$(ModPropsFile)" Link="Properties\Mod.props" />
++		<None Condition="'$(ModTargetsFile)' != ''" Include="$(ModTargetsFile)" Link="Properties\Mod.targets" />
+ 	</ItemGroup>
++	<Target Name="ResolveLocalGame" BeforeTargets="ResolveAssemblyReferences" Condition="'$(PGXManaged)' != ''">
++		<ItemGroup>
++			<Reference Update="@(Reference)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Identity)', '^(Unity|Colossal|Game$|Newtonsoft)')) and Exists('$(PGXManaged)\%(Identity).dll')">
++				<HintPath>$(PGXManaged)\%(Identity).dll</HintPath>
++				<Private>false</Private>
++			</Reference>
++		</ItemGroup>
++	</Target>
+ 
+ 	<Target Name="PublishCityToolsMcp" AfterTargets="DeployWIP" Condition="'$(NeedBuild)' == 'true' and '$(DeployDir)' != ''">
+ 		<Exec Command="dotnet publish &quot;$(MSBuildProjectDirectory)\..\Mcp\airimayor.Mcp.csproj&quot; -c $(Configuration) -o &quot;$(DeployDir)\mcp&quot;" />
+diff --git a/Agent/airimayor.Agent.csproj b/Agent/airimayor.Agent.csproj
+--- a/Agent/airimayor.Agent.csproj
++++ b/Agent/airimayor.Agent.csproj
+@@ -13,6 +13,7 @@
+   <ItemGroup>
+     <PackageReference Include="Microsoft.Agents.AI.Harness" Version="1.27.0" />
+     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.10.0" />
++    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+     <PackageReference Include="Anthropic" Version="13.4.0" />
+   </ItemGroup>
+ 

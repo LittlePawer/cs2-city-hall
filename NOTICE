@@ -1,0 +1,32 @@
+CS2 City Hall | Unofficial community integration
+Includes enhancements for AIRI Mayor, based on https://github.com/proj-airi/airimayor
+Revision a26a4d85fc2a58138816fb23bb7446f76f991a5e.
+Changes include the in-game mayor, planning and construction checks, UI, local handbook and council integration. Modified upstream paths are listed in mod/airi.patch. Added source is under mod/src.
+The game, its assets and the upstream source tree are not distributed here.
+
+Cities: Skylines 2 Agent
+Copyright 2026 lulu0119
+
+Agent/TraceProfile.json is generated from Project AIRI's trace-kit agent profile
+(https://github.com/moeru-ai/airi), Copyright (c) 2024-PRESENT Neko Ayaka,
+licensed under the MIT License. The offline checker uses the same upstream
+library. See scripts/trace-kit/LICENSE.upstream and scripts/trace-kit/upstream.json.
+
+This product includes an inlined, adapted copy of the CS2MCP bridge
+(https://github.com/LancerComet/cities-skylines-2-mcp), Copyright 2026 LancerComet,
+licensed under the Apache License, Version 2.0.
+See Mod/CS2MCP/NOTICE.txt and Mod/CS2MCP/LICENSE-CS2MCP.txt.
+
+CreateDefinitions.cs contains portions derived from game code:
+Copyright (c) Colossal Order and Paradox Interactive.
+Not for reuse or distribution except in accordance with the Paradox Interactive
+End User License Agreement.
+
+UI icons under Mod/UI/src/images/ are from MingCute Icon
+(https://github.com/Richard9394/MingCute), Copyright MingCute Design,
+licensed under the Apache License, Version 2.0.
+
+Chat UI icons are from the Solar icon set
+(https://icon-sets.iconify.design/solar/), Copyright 480 Design,
+licensed under the Creative Commons Attribution 4.0 International License
+(CC BY 4.0), via @iconify-icons/solar and @iconify/react.
