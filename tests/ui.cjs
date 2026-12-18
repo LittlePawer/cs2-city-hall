@@ -43,13 +43,14 @@ const assert = require('node:assert/strict');
    await page.click('#play');
    await page.evaluate(()=>{
      demo=false;
-     Object.assign(data,{model:'deepseek',cloudModel:'deepseek-flash',cloudUsed:12,cloudLimit:100});
+     Object.assign(data,{model:'deepseek',cloudModel:'deepseek-flash',cloudUsed:12,cloudLimit:100,mayorEffort:'max',advisorEffort:'low'});
      refreshModel();
    });
    assert.equal(await page.textContent('#models'),'DeepSeek 云端');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
    await page.click('#models');
    assert.match(await page.textContent('#detail'),/deepseek-flash.*12 \/ 100/);
+   assert.match(await page.textContent('#detail'),/市长思考「最高」.*十局思考「低」/);
    await page.keyboard.press('Escape');
    console.log('OK',width);
   }

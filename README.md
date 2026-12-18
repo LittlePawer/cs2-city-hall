@@ -24,6 +24,8 @@ CS2 City Hall is an unofficial Cities: Skylines II mod built on [AIRI Mayor](htt
 
 没有本地模型的玩家可以在 Windows 启动器选择 **DeepSeek 云端**，粘贴[自己申请的 API Key](https://platform.deepseek.com/api_keys)，点「检测模型」，选择账号下可用的 Flash 或 Pro。检测只读取模型列表。确认启动后，城市读数、相关对话、任务和工具回执会发送到 DeepSeek，市长和十局的调用由玩家[按用量付费](https://api-docs.deepseek.com/zh-cn/quick_start/pricing)。默认每次启动最多发出 100 次推理请求，限制次数不保证费用金额。密钥仅供当次使用。点「停止市长」结束，关网页后仍会继续运行。
 
+启动前可分别设置市长和十局的 [DeepSeek 思考强度](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode)。首次使用默认市长「高」、十局「关闭」。需要同步时，十局选「跟随市长」。强度越高，等待时间和模型费用可能越多。运行中可在市政厅的「DeepSeek 云端」查看当前设置和请求计数。
+
 | 玩家可以看什么 | 由谁负责 |
 | --- | --- |
 | 预算、需求、就业、交通、居民警报和公共设施 | 十局基于实际采样提出建议，缺失的指标保持未知 |

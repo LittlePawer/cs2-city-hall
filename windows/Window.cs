@@ -15,8 +15,8 @@ using System.Web.Script.Serialization;
 [assembly: AssemblyTitle("CS2 City Hall")]
 [assembly: AssemblyProduct("CS2 City Hall")]
 [assembly: AssemblyCompany("CS2 City Hall Community")]
-[assembly: AssemblyVersion("0.1.0.2")]
-[assembly: AssemblyFileVersion("0.1.0.2")]
+[assembly: AssemblyVersion("0.1.0.3")]
+[assembly: AssemblyFileVersion("0.1.0.3")]
 
 namespace CityHall {
 internal static class ProcessTools {
@@ -104,7 +104,7 @@ internal class BaseWindow:Form {
         head.Controls.Add(view);
         TextAt(head,"CS2   /   CITY HALL     +     AIRI MAYOR",24,13,388,24,9,Gold,true);
         TextAt(head,"AI 市政厅",21,38,378,54,26,White,true);
-        TextAt(head,tag+"   ·   内测版  0.1.0-2   /   Windows x64",25,100,380,26,10,Color.FromArgb(195,223,220));
+        TextAt(head,tag+"   ·   内测版  0.1.0-3   /   Windows x64",25,100,380,26,10,Color.FromArgb(195,223,220));
     }
 }
 internal sealed class SetupWindow:BaseWindow {
@@ -167,7 +167,29 @@ internal sealed class SetupWindow:BaseWindow {
     }
 }
 internal sealed class LaunchWindow:BaseWindow {
-    readonly ComboBox mode,model;
+    readonly ComboBox mode,model,mayorEffort,advisorEffort;
+    readonly Dictionary<string,string[]> supported=new Dictionary<string,string[]>();
+    static readonly string[] Levels={"off","low","high","max","same"};
+    static readonly string[] Labels={"关闭","低","高","最高","跟随市长"};
+    static string Code(ComboBox field){
+        int i=Array.IndexOf(Labels,field.SelectedItem as string);
+        return i<0?"off":Levels[i];
+    }
+    static void Fill(ComboBox field,string selected,string[] allowed,bool canFollow){
+        field.Items.Clear();
+        for(int i=0;i<Levels.Length;i++){
+            if(i==0||(Levels[i]=="same"?canFollow:allowed.Contains(Levels[i])))field.Items.Add(Labels[i]);
+        }
+        int idx=Array.IndexOf(Levels,selected);
+        field.SelectedItem=idx>=0?Labels[idx]:Labels[0];
+        if(field.SelectedIndex<0)field.SelectedIndex=0;
+    }
+    void SelectEfforts(string mayor,string advisors){
+        string[] allowed;
+        if(model.SelectedIndex<0||!supported.TryGetValue(model.SelectedItem as string,out allowed))allowed=Levels;
+        Fill(mayorEffort,mayor,allowed,false);
+        Fill(advisorEffort,advisors,allowed,true);
+    }
     readonly TextBox alias,apiKey;
     readonly NumericUpDown port,limit;
     readonly Label usage;
@@ -215,14 +237,20 @@ internal sealed class LaunchWindow:BaseWindow {
         apiKey=new TextBox{Location=new Point(215,38),Width=284,MaxLength=512,
             UseSystemPasswordChar=true,AccessibleName="DeepSeek API Key"};
         box.Controls.Add(apiKey);
-        var capTitle=TextAt(box,"本次请求上限（含十局）",410,79,210,23,9,Muted,true);
-        limit=new NumericUpDown{Location=new Point(410,108),Width=89,Minimum=1,Maximum=10000,Value=100,
+        var mayorTitle=TextAt(box,"市长思考",215,79,120,23,9,Muted,true);
+        mayorEffort=Choice(box,215,108,123);
+        mayorEffort.AccessibleName="市长思考强度";
+        var advisorTitle=TextAt(box,"十局思考",355,79,139,23,9,Muted,true);
+        advisorEffort=Choice(box,355,108,144);
+        advisorEffort.AccessibleName="十局思考强度";
+        SelectEfforts("high","off");
+        var capTitle=TextAt(box,"上限（次）",518,79,100,23,9,Muted,true);
+        limit=new NumericUpDown{Location=new Point(518,108),Width=100,Minimum=1,Maximum=10000,Value=100,
             AccessibleName="本次云端请求上限"};
         box.Controls.Add(limit);
-        var countUnit=TextAt(box,"次",506,108,42,24,9.5f,Ink);
-        var costs=TextAt(box,"按用量计费，次数不等于金额",410,134,220,25,8.4f,Bad);
+        var costs=TextAt(box,"思考强度越高，等待时间和费用可能越多。市长与十局共用请求上限，费用按用量计算。",16,138,600,26,8.7f,Bad);
         usage=TextAt(this,"",227,156,310,40,10,Teal,true);
-        cloudFields=new Control[]{apiKey,keyTitle,create,capTitle,limit,countUnit,costs,usage};
+        cloudFields=new Control[]{apiKey,keyTitle,create,capTitle,limit,mayorTitle,mayorEffort,advisorTitle,advisorEffort,costs,usage};
         TextAt(this,"进入实验城",24,383,200,38,14,Ink,true);
         var how=Box(427,77);
         TextAt(how,"AIRI-Council",16,7,152,60,12,Teal,true);
@@ -245,7 +273,10 @@ internal sealed class LaunchWindow:BaseWindow {
         apiKey.TextChanged+=(o,e)=>Reset();
         limit.ValueChanged+=(o,e)=>Options();
         alias.TextChanged+=(o,e)=>Reset();port.ValueChanged+=(o,e)=>Reset();
-        model.SelectedIndexChanged+=(o,e)=>Options();
+        model.SelectedIndexChanged+=(o,e)=>{
+            if(Cloud&&model.SelectedIndex>=0)SelectEfforts(Code(mayorEffort),Code(advisorEffort));
+            Options();
+        };
         FormClosing+=(o,e)=>{
             if(service!=null){
                 if(MessageBox.Show(this,"关闭启动器会停止市长。游戏会保持打开。","退出市政厅",MessageBoxButtons.OKCancel)!=DialogResult.OK){e.Cancel=true;return;}
@@ -264,6 +295,8 @@ internal sealed class LaunchWindow:BaseWindow {
             mode.SelectedIndex=d.ContainsKey("provider")&&d["provider"] as string=="deepseek"?2:String.IsNullOrEmpty(a)?0:1;
             alias.Text=a;port.Value=Convert.ToInt32(d["port"]);tune.Checked=(bool)d["tuning"];
             lastModel=d["model"] as string;
+            SelectEfforts(d.ContainsKey("mayorEffort")?d["mayorEffort"] as string:Cloud?"off":"high",
+                          d.ContainsKey("advisorEffort")?d["advisorEffort"] as string:"off");
             if(d.ContainsKey("limit"))limit.Value=Convert.ToInt32(d["limit"]);
         }catch{Note("请重新选择模型。");}
     }
@@ -275,7 +308,8 @@ internal sealed class LaunchWindow:BaseWindow {
         bool idle=!working&&service==null;
         foreach(Control c in localFields)c.Visible=!Cloud;
         foreach(Control c in cloudFields)c.Visible=Cloud;
-        apiKey.Enabled=limit.Enabled=idle;
+        model.Width=Cloud?mode.Width:alias.Right-model.Left;
+        apiKey.Enabled=limit.Enabled=mayorEffort.Enabled=advisorEffort.Enabled=idle;
         if(Cloud&&idle)usage.Text="云端按量付费  ·  上限 "+limit.Value+" 次";
         mode.Enabled=port.Enabled=find.Enabled=tune.Enabled=remove.Enabled=idle;
         alias.Enabled=idle&&mode.SelectedIndex==1;
@@ -286,7 +320,8 @@ internal sealed class LaunchWindow:BaseWindow {
     }
     string Preferences(){
         return json.Serialize(new{provider=Cloud?"deepseek":"local",alias=mode.SelectedIndex==1?alias.Text.Trim():"",
-            port=(int)port.Value,model=model.SelectedItem as string,tuning=!Cloud&&tune.Checked,limit=(int)limit.Value});
+            port=(int)port.Value,model=model.SelectedItem as string,tuning=!Cloud&&tune.Checked,limit=(int)limit.Value,
+            mayorEffort=Code(mayorEffort),advisorEffort=Code(advisorEffort)});
     }
     string Query(string action){
         if(action!="list"&&action!="play")throw new ArgumentException();
@@ -305,10 +340,27 @@ internal sealed class LaunchWindow:BaseWindow {
         model.Items.Add("deepseek-flash");model.SelectedIndex=0;
         if(!apiKey.UseSystemPasswordChar||Preferences().Contains(marker)||!Query("list").Contains(marker)
             ||!Query("play").Contains(marker)||!start.Enabled)throw new IOException("cloud config");
+        if(Code(mayorEffort)!="high"||Code(advisorEffort)!="off")throw new IOException("initial effort");
+        foreach(string level in Levels.Take(4)){
+            SelectEfforts(level,"same");
+            var cfg=json.Deserialize<Dictionary<string,object>>(Query("play"));
+            if((string)cfg["mayorEffort"]!=level||(string)cfg["advisorEffort"]!="same")throw new IOException("effort mapping");
+        }
+        supported["deepseek-flash"]=new[]{"low","high"};
+        SelectEfforts("max","low");
+        if(mayorEffort.Items.Contains("最高")||Code(mayorEffort)!="off")throw new IOException("model levels");
+        supported.Clear();
+        SelectEfforts("max","low");
+        File.WriteAllText(Pref,Preferences());
+        using(var reopened=new LaunchWindow(loc)){
+            if(!reopened.Cloud||reopened.apiKey.Text!=""||Code(reopened.mayorEffort)!="max"
+                ||Code(reopened.advisorEffort)!="low")throw new IOException("settings reload");
+        }
         mode.SelectedIndex=0;
         if(Query("play").Contains(marker)||apiKey.Text!=""||start.Enabled)throw new IOException("cloud reset");
         mode.SelectedIndex=2;
         apiKey.Text=marker;
+        SelectEfforts("high","off");
         model.Items.Add("deepseek-flash");model.SelectedIndex=0;
         Options();Note("已读取 DeepSeek 模型列表。启动市长后，市长和十局将共用本次请求上限。");
     }
@@ -319,7 +371,14 @@ internal sealed class LaunchWindow:BaseWindow {
         working=true;model.Items.Clear();Options();Note("正在读取模型列表，不发送对话或游戏数据…");
         try{
             var raw=await Task.Run(()=>ProcessTools.Python(loc.App,"",24000,body));
-            foreach(var line in raw.Split('\n'))if(line.StartsWith("MODEL "))model.Items.Add(line.Substring(6).TrimEnd('\r'));
+            supported.Clear();
+            foreach(var line in raw.Split('\n')){
+                if(line.StartsWith("MODEL "))model.Items.Add(line.Substring(6).TrimEnd('\r'));
+                if(Cloud&&line.StartsWith("LEVELS ")){
+                    string[] fields=line.Substring(7).Trim().Split(' ');
+                    supported[fields[0]]=fields.Length==2?fields[1].Split(','):new string[0];
+                }
+            }
             if(model.Items.Count==0)throw new IOException("模型列表为空。请检查模型服务。");
             int idx=model.Items.IndexOf(lastModel);
             model.SelectedIndex=idx>=0?idx:0;
@@ -334,6 +393,7 @@ internal sealed class LaunchWindow:BaseWindow {
         if(!loc.Busy){Note("请先打开游戏，进入 AIRI-Council 测试城并保存。",true);return;}
         string warning="市长将持续建设、分区和推进时间。请单独保存 AIRI-Council，避免同名存档。";
         if(Cloud)warning+="\n\n将向 DeepSeek 发送游戏读数、任务、对话和工具回执。模型为 "+model.Text+"，市长和十个部门都按用量计费。"
+            +"\n市长思考「"+mayorEffort.Text+"」    十局思考「"+advisorEffort.Text+"」\n开启思考可能增加等待时间和费用。"
             +"\n\n本次最多 "+limit.Value+" 次模型请求，含补发。一次会议可能超过十次请求。此上限不限制费用金额。"
             +"\n\n请在启动器点「停止市长」。关闭网页不会停止，已发出的请求仍可能计费。确认使用自己的账户启动吗？";
         else warning+="\n\n请确认所选服务不会意外产生费用。";
@@ -445,7 +505,7 @@ internal static class Program {
             var cloud=new LaunchWindow(p);
             cloud.VerifyCloud();
             Render(cloud,Path.Combine(root,"cloud.png"));
-            Console.WriteLine("PASS cloud credential isolation, screen and provider reset");
+            Console.WriteLine("PASS credentials, cloud screen, provider reset, effort levels and saved preferences");
             Render(new SetupWindow(p,true),Path.Combine(root,"remove.png"));
             string tests=ProcessTools.Python(p.App,"--selftest",32000);
             Assert(tests.Contains("OK TESTS"),"integration "+tests);

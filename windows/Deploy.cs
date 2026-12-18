@@ -44,7 +44,7 @@ internal sealed class Layout {
 }
 
 internal static class Deployment {
-    public const string Version="0.1.0-preview.2";
+    public const string Version="0.1.0-preview.3";
     public const string RegistryName=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\CS2CityHall-Preview";
     public static string Hash(Stream stream) {
         using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(stream)).Replace("-","").ToLowerInvariant();

@@ -66,10 +66,13 @@ document.getElementById('govern').onclick=openStyle;
 const desks={qwen:'自备模型',deepseek:'DeepSeek 云端'};
 function refreshModel(){
  const b=$('models');
+ const effort=x=>({off:'关闭',low:'低',high:'高',max:'最高'})[x]||'未设置';
  b.disabled=false;
  b.dataset.model=data.model==='deepseek'?'deepseek':'qwen';
  b.textContent=demo?'模型说明':(data.model==='deepseek'?desks.deepseek:desks.qwen);
  b.onclick=()=>dialog(b.textContent,demo?'<p>本页是离线回放，不会调用模型或修改城市。想让市长上任，可以在 Windows 启动器中选择本机模型、SSH 连接或 DeepSeek 云端。</p>':
-  data.model==='deepseek'?'<p><strong>'+safe(data.cloudModel)+'</strong> · 本次已请求 '+fmt(data.cloudUsed)+' / '+fmt(data.cloudLimit)+' 次</p><p>市长和十个部门共用你的 DeepSeek 账户，按用量计费。请求上限只限制次数。请在启动器中停止市长，关闭网页后仍会继续运行。</p>':
+  data.model==='deepseek'?'<p><strong>'+safe(data.cloudModel)+'</strong> · 本次已请求 '+fmt(data.cloudUsed)+' / '+fmt(data.cloudLimit)+' 次</p>'+
+  '<p>市长思考「'+effort(data.mayorEffort)+'」　十局思考「'+effort(data.advisorEffort)+'」</p>'+
+  '<p>思考强度可在下次启动前分别调整。市长和十局共用你的 DeepSeek 账户，按用量计费。请求上限只限制次数。请在启动器中停止市长，关闭网页后仍会继续运行。</p>':
   '<p>市长和十个部门使用你选择的推理服务。停止市长后，可在启动器中更换模型。</p>');
 }

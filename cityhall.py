@@ -46,7 +46,7 @@ class Session:
         self.page = assemble(None).encode('utf-8')
 
     @contextmanager
-    def request(self, data, timeout=450):
+    def request(self, data, timeout=450, *, advisor=False):
         # No environment proxy, redirects, configurable host, forwarded credentials or retry.
         if self.port is None:
             raise RuntimeError('No local model configured')
@@ -124,7 +124,7 @@ class Session:
             raise RuntimeError('expired')
         req = dict(model=self.model, stream=False, messages=messages,
                    response_format={'type':'json_object'}, **self.settings(role))
-        with self.request(req, timeout=180) as response:
+        with self.request(req, timeout=180, advisor=True) as response:
             obj = json.loads(response.read(524288))
         choice = obj['choices'][0]
         if choice.get('finish_reason') != 'stop' or choice['message'].get('tool_calls'):

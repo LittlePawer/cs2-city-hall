@@ -37,15 +37,16 @@ class PlayerSession(ch.Session):
     def running(self):
         return not (self.cloud and self.cloud.failure) and super().running()
 
-    def request(self, data, timeout=450):
+    def request(self, data, timeout=450, *, advisor=False):
         if self.cloud:
-            return self.cloud.completion(self.model, data, timeout, self.running)
+            return self.cloud.completion(self.model, data, timeout, self.running, advisor=advisor)
         return super().request(data, timeout)
 
     def state_view(self):
         state = super().state_view()
         if self.cloud:
-            state.update(cloudModel=self.model, cloudUsed=self.cloud.count, cloudLimit=self.cloud.limit)
+            state.update(cloudModel=self.model, cloudUsed=self.cloud.count, cloudLimit=self.cloud.limit,
+                         mayorEffort=self.cloud.mayor, advisorEffort=self.cloud.advisors)
         return state
 
     def mayor(self, body):
@@ -140,7 +141,8 @@ def parent_alive(pid):
 @contextmanager
 def route(config):
     if config.get('provider') == 'deepseek':
-        cloud = DeepSeek(config.pop('key', None), config.get('limit'), report)
+        cloud = DeepSeek(config.pop('key', None), config.get('limit'), report,
+                         config.get('mayorEffort', 'off'), config.get('advisorEffort', 'off'))
         yield None, None, cloud, cloud.models()
     else:
         if config.get('provider', 'local') != 'local' or 'key' in config:
@@ -154,9 +156,13 @@ def run(config):
         if config['action']=='list':
             for name in available:
                 report('MODEL',name)
+                if cloud:
+                    report('LEVELS', name + ' ' + ','.join(cloud.levels[name]))
             return
         if config['action']!='play' or config.get('city')!=ch.CITY or config.get('model') not in available:
             raise ValueError('请重新检测模型并确认实验城。')
+        if cloud:
+            cloud.check_efforts(config['model'])
         if not parent_alive(config['parent']):
             raise ValueError('启动器已关闭。')
         path=Path(os.environ['LOCALAPPDATA'])/'CS2-CityHall'
