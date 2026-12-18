@@ -277,7 +277,7 @@ async function poll(){
  if(!r.ok)throw new Error('offline');
  const next=await r.json();if(next.mode!=='live')throw new Error('unexpected');
  if(next.syncedAt&&Math.abs(Date.parse(r.headers.get('Date'))-next.syncedAt)>30000)throw new Error('stale');
- if(next.version!==data.version||next.calls!==data.calls||next.styleRev!==data.styleRev||next.modelRev!==data.modelRev||offline){
+ if(next.version!==data.version||next.calls!==data.calls||next.styleRev!==data.styleRev||next.modelRev!==data.modelRev||next.cloudUsed!==data.cloudUsed||offline){
  if(data.meetings.length&&next.meetings[0]?.id!==data.meetings[0]?.id&&!pinned){selected='mayor';playTone(660)}
  data=next;offline=false;
  if(pinned&&!data.meetings.some(x=>x.id===pinned))pinned=null;

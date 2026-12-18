@@ -6,7 +6,7 @@
 
 CS2 City Hall is an unofficial Cities: Skylines II mod built on [AIRI Mayor](https://github.com/proj-airi/airimayor). The mayor takes actions in the game. Ten advisers review the same city from different angles. Watch the decision, then compare the outcome. The current interface is in Chinese.
 
-**开发预览** · Windows · 中文界面 · 本地模型 · 尚待独立游戏验收
+**开发预览** · Windows · 中文界面 · 本地模型或 DeepSeek 云端 · 尚待独立游戏验收
 
 ![议事大厅的十个部门正在讨论供电预算。右边查看提案，下方查看市长裁决。](docs/city-hall.png)
 
@@ -20,7 +20,9 @@ CS2 City Hall is an unofficial Cities: Skylines II mod built on [AIRI Mayor](htt
 
 [查看 Windows 安装和停用说明](docs/play.md) · [开发与贡献](CONTRIBUTING.md) · [发布清单](docs/release.md)
 
-内测安装程序把增强版 AIRI、市政厅和运行环境装在一起。拿到 Windows x64 安装包的玩家可以直接按[玩家指南](windows/player-guide.txt)操作。源码仓库不含二进制安装包。开发者可以按[打包步骤](windows/README.md)自行构建。需要自备游戏和支持工具调用的模型服务。不要用重要存档做首次测试。
+内测安装程序把增强版 AIRI、市政厅和运行环境装在一起。拿到 Windows x64 安装包的玩家可以直接按[玩家指南](windows/player-guide.txt)操作。源码仓库不含二进制安装包。开发者可以按[打包步骤](windows/README.md)自行构建。需要自备游戏。不要用重要存档做首次测试。
+
+没有本地模型的玩家可以在 Windows 启动器选择 **DeepSeek 云端**，粘贴[自己申请的 API Key](https://platform.deepseek.com/api_keys)，点「检测模型」，选择账号下可用的 Flash 或 Pro。检测只读取模型列表。确认启动后，城市读数、相关对话、任务和工具回执会发送到 DeepSeek，市长和十局的调用由玩家[按用量付费](https://api-docs.deepseek.com/zh-cn/quick_start/pricing)。默认每次启动最多发出 100 次推理请求，限制次数不保证费用金额。密钥仅供当次使用。点「停止市长」结束，关网页后仍会继续运行。
 
 | 玩家可以看什么 | 由谁负责 |
 | --- | --- |
@@ -36,7 +38,7 @@ CS2 City Hall is an unofficial Cities: Skylines II mod built on [AIRI Mayor](htt
 3. 游戏确认推进后，市长读到新的数据和及时送达的提案。迟到的提案只保留在该轮会议中。
 4. 市长给出公开裁决。之后的游戏回执供玩家复核，也供系统修正建议。单轮涨跌不能证明某项政策有效。
 
-会议和发展目标按当前会话计算，本地经验保存在玩家电脑上。启动器支持本机模型和通过已有 SSH 别名连接玩家自己的推理服务器。网页可切换保守、均衡、进取三种风格。默认不会连接作者的设备。这个预览分支没有配置外网发布或付费模型调用。
+会议和发展目标按当前会话计算，本地经验保存在玩家电脑上。启动器也支持本机模型和通过已有 SSH 别名连接玩家自己的推理服务器。网页可切换保守、均衡、进取三种风格。市政厅网页仅供本机访问。源码版命令行入口仍只提供本地模式。
 
 ## 参与项目
 

@@ -96,14 +96,14 @@ class TestIntegration(unittest.TestCase):
                           {'X-Council':self.s.secret})
 
     def turn(self,token,name,result):
-        req=dict(model=ALIAS,stream=True,tools=[{'type':'function'}],messages=[
+        req=dict(model=ALIAS,stream=True,tools=[dict(type='function',function=dict(name=name,parameters=dict(type='object')))],messages=[
             dict(role='user',content='Please manage this test city.'),
             dict(role='assistant',tool_calls=[dict(id=token,function=dict(name=name,arguments='{}'))]),
             dict(role='tool',tool_call_id=token,content=json.dumps(result))])
         answer=self.fetch('/v1/chat/completions',req,{'Authorization':'Bearer '+self.s.secret})
         self.assertIn(b'[DONE]',answer)
 
-    def test_city_to_meeting_to_mayor(self):
+    def meeting(self):
         result=self.lookup(query='residential opening',snapshot=BASE)
         self.assertTrue(result['documents'])
         self.turn('lookup01','search_city_guides',result)
@@ -123,6 +123,10 @@ class TestIntegration(unittest.TestCase):
         self.assertEqual(row['after']['population'],555)
         self.assertEqual(state['roadmap']['receipts'],1)
         self.assertNotIn(self.s.secret,json.dumps(state))
+        return state
+
+    def test_city_to_meeting_to_mayor(self):
+        self.meeting()
         self.assertTrue(all(auth is None and item['model']=='model' for item,auth in self.model.requests))
         self.assertEqual(len(self.model.requests),12)
 

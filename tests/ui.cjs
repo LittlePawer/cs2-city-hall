@@ -41,6 +41,16 @@ const assert = require('node:assert/strict');
      await page.waitForSelector('#'+section+':visible');
    }
    await page.click('#play');
+   await page.evaluate(()=>{
+     demo=false;
+     Object.assign(data,{model:'deepseek',cloudModel:'deepseek-flash',cloudUsed:12,cloudLimit:100});
+     refreshModel();
+   });
+   assert.equal(await page.textContent('#models'),'DeepSeek 云端');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+   await page.click('#models');
+   assert.match(await page.textContent('#detail'),/deepseek-flash.*12 \/ 100/);
+   await page.keyboard.press('Escape');
    console.log('OK',width);
   }
   assert.deepEqual(errors,[]);

@@ -15,8 +15,8 @@ using System.Web.Script.Serialization;
 [assembly: AssemblyTitle("CS2 City Hall")]
 [assembly: AssemblyProduct("CS2 City Hall")]
 [assembly: AssemblyCompany("CS2 City Hall Community")]
-[assembly: AssemblyVersion("0.1.0.1")]
-[assembly: AssemblyFileVersion("0.1.0.1")]
+[assembly: AssemblyVersion("0.1.0.2")]
+[assembly: AssemblyFileVersion("0.1.0.2")]
 
 namespace CityHall {
 internal static class ProcessTools {
@@ -29,8 +29,8 @@ internal static class ProcessTools {
     }
     public static void Send(Process p,string input){
         byte[] bytes=Encoding.UTF8.GetBytes(input+"\n");
-        p.StandardInput.BaseStream.Write(bytes,0,bytes.Length);
-        p.StandardInput.Close();
+        try{p.StandardInput.BaseStream.Write(bytes,0,bytes.Length);}
+        finally{Array.Clear(bytes,0,bytes.Length);p.StandardInput.Close();}
     }
     public static string Python(string app,string args,int timeout,string input=""){
         using(var p=Process.Start(StartInfo(app,args))){
@@ -38,7 +38,8 @@ internal static class ProcessTools {
             Send(p,input);
             if(!p.WaitForExit(timeout)){p.Kill();throw new IOException("内置服务检查超时。");}
             string s=output.Result.Trim();
-            if(p.ExitCode!=0)throw new IOException(s.StartsWith("ERROR ")?s.Substring(6):"启动检查没有通过。\n"+errors.Result.Substring(0,Math.Min(errors.Result.Length,480)));
+            if(p.ExitCode!=0)throw new IOException(s.StartsWith("ERROR ")?s.Substring(6):
+                args==""?"模型检测失败，请检查连接。":"启动检查没有通过。\n"+errors.Result.Substring(0,Math.Min(errors.Result.Length,480)));
             return s;
         }
     }
@@ -103,7 +104,7 @@ internal class BaseWindow:Form {
         head.Controls.Add(view);
         TextAt(head,"CS2   /   CITY HALL     +     AIRI MAYOR",24,13,388,24,9,Gold,true);
         TextAt(head,"AI 市政厅",21,38,378,54,26,White,true);
-        TextAt(head,tag+"   ·   内测版  0.1.0   /   Windows x64",25,100,380,26,10,Color.FromArgb(195,223,220));
+        TextAt(head,tag+"   ·   内测版  0.1.0-2   /   Windows x64",25,100,380,26,10,Color.FromArgb(195,223,220));
     }
 }
 internal sealed class SetupWindow:BaseWindow {
@@ -115,9 +116,9 @@ internal sealed class SetupWindow:BaseWindow {
         remove=uninstall;
         TextAt(this,remove?"卸载市政厅，恢复原有模组":"让十个部门和一位市长共同经营城市",24,160,630,40,15,Ink,true);
         var body=Box(211,162);
-        string[] names=remove?new[]{"01   游戏模组","02   启动器","03   个人数据"}:new[]{"01   增强版 AIRI","02   议事大厅","03   本地模型"};
+        string[] names=remove?new[]{"01   游戏模组","02   启动器","03   个人数据"}:new[]{"01   增强版 AIRI","02   议事大厅","03   模型连接"};
         string[] rows=remove?new[]{"移除整合版。有旧版 AIRI 备份时一并还原。","移除程序及开始菜单入口。","保留存档、攻略经验和本地设置。"}:
-            new[]{"在专用实验城内建设、分区、调预算和推进时间。","旁听十局提案，查阅裁决、项目进度和实际成效。","已包含运行环境。请自备游戏及兼容的本地模型服务。"};
+            new[]{"在专用实验城内建设、分区、调预算和推进时间。","旁听十局提案，查阅裁决、项目进度和实际成效。","可用自己的 DeepSeek 密钥按量付费，也可连接本地模型。"};
         for(int i=0;i<3;i++){
             TextAt(body,names[i],16,6+50*i,157,50,10,Teal,true);
             TextAt(body,rows[i],174,6+50*i,447,50,9.3f,Ink);
@@ -167,8 +168,11 @@ internal sealed class SetupWindow:BaseWindow {
 }
 internal sealed class LaunchWindow:BaseWindow {
     readonly ComboBox mode,model;
-    readonly TextBox alias;
-    readonly NumericUpDown port;
+    readonly TextBox alias,apiKey;
+    readonly NumericUpDown port,limit;
+    readonly Label usage;
+    readonly Control[] localFields,cloudFields;
+    bool Cloud {get{return mode.SelectedIndex==2;}}
     readonly CheckBox tune;
     readonly Button find,start,stop,web,remove;
     readonly JavaScriptSerializer json=new JavaScriptSerializer();
@@ -185,10 +189,10 @@ internal sealed class LaunchWindow:BaseWindow {
         TextAt(this,"连接模型",24,156,250,40,14,Ink,true);
         var box=Box(201,173);
         TextAt(box,"连接方式",16,9,140,23,9,Muted,true);
-        TextAt(box,"SSH 别名",215,9,140,23,9,Muted,true);
-        TextAt(box,"服务端口",410,9,130,23,9,Muted,true);
+        var sshTitle=TextAt(box,"SSH 别名",215,9,140,23,9,Muted,true);
+        var portTitle=TextAt(box,"服务端口",410,9,130,23,9,Muted,true);
         mode=Choice(box,16,38,182);
-        mode.Items.AddRange(new object[]{"本机模型","SSH 连接"});
+        mode.Items.AddRange(new object[]{"本机模型","SSH 连接","DeepSeek 云端"});
         mode.SelectedIndex=0;
         alias=new TextBox{Location=new Point(215,38),Width=177,MaxLength=100,Enabled=false};
         box.Controls.Add(alias);
@@ -201,7 +205,24 @@ internal sealed class LaunchWindow:BaseWindow {
         model.DropDownWidth=450;
         tune=new CheckBox{Text="千问高强度思考",Location=new Point(410,105),Size=new Size(208,26),Font=Face(9.5f,true)};
         box.Controls.Add(tune);
-        TextAt(box,"仅限支持 xhigh 的推理服务",410,134,220,25,8.4f,Muted);
+        var tip=TextAt(box,"仅限支持 xhigh 的推理服务",410,134,220,25,8.4f,Muted);
+        localFields=new Control[]{sshTitle,portTitle,alias,port,tune,tip};
+        var keyTitle=TextAt(box,"API Key  ·  仅本次使用",215,9,182,23,9,Muted,true);
+        var create=new LinkLabel{Text="获取密钥 ↗",Location=new Point(401,9),Size=new Size(98,23),
+            TextAlign=ContentAlignment.MiddleRight,LinkColor=Teal,Font=Face(9,true)};
+        create.LinkClicked+=(o,e)=>ProcessTools.Open("https://platform.deepseek.com/api_keys");
+        box.Controls.Add(create);
+        apiKey=new TextBox{Location=new Point(215,38),Width=284,MaxLength=512,
+            UseSystemPasswordChar=true,AccessibleName="DeepSeek API Key"};
+        box.Controls.Add(apiKey);
+        var capTitle=TextAt(box,"本次请求上限（含十局）",410,79,210,23,9,Muted,true);
+        limit=new NumericUpDown{Location=new Point(410,108),Width=89,Minimum=1,Maximum=10000,Value=100,
+            AccessibleName="本次云端请求上限"};
+        box.Controls.Add(limit);
+        var countUnit=TextAt(box,"次",506,108,42,24,9.5f,Ink);
+        var costs=TextAt(box,"按用量计费，次数不等于金额",410,134,220,25,8.4f,Bad);
+        usage=TextAt(this,"",227,156,310,40,10,Teal,true);
+        cloudFields=new Control[]{apiKey,keyTitle,create,capTitle,limit,countUnit,costs,usage};
         TextAt(this,"进入实验城",24,383,200,38,14,Ink,true);
         var how=Box(427,77);
         TextAt(how,"AIRI-Council",16,7,152,60,12,Teal,true);
@@ -216,7 +237,13 @@ internal sealed class LaunchWindow:BaseWindow {
         remove=Btn("卸载与还原",542,156,114,White,()=>{
             if(!working&&service==null)Program.StartRemoval();
         },34);
-        mode.SelectedIndexChanged+=(o,e)=>{alias.Enabled=mode.SelectedIndex==1;port.Value=mode.SelectedIndex==1?11439:8000;Reset();};
+        mode.SelectedIndexChanged+=(o,e)=>{
+            apiKey.Clear();apiKey.ClearUndo();usage.Text="";
+            if(!Cloud)port.Value=mode.SelectedIndex==1?11439:8000;
+            Reset();
+        };
+        apiKey.TextChanged+=(o,e)=>Reset();
+        limit.ValueChanged+=(o,e)=>Options();
         alias.TextChanged+=(o,e)=>Reset();port.ValueChanged+=(o,e)=>Reset();
         model.SelectedIndexChanged+=(o,e)=>Options();
         FormClosing+=(o,e)=>{
@@ -226,7 +253,7 @@ internal sealed class LaunchWindow:BaseWindow {
             }
         };
         LoadSettings();
-        Options();Note("请启动模型服务并检测模型。只想旁听示例，可以直接点「离线演示」。");
+        Reset();
         ResumeLayout(false);
     }
     void LoadSettings(){
@@ -234,16 +261,22 @@ internal sealed class LaunchWindow:BaseWindow {
             if(!File.Exists(Pref))return;
             var d=json.Deserialize<Dictionary<string,object>>(File.ReadAllText(Pref));
             var a=d["alias"] as string;
-            mode.SelectedIndex=String.IsNullOrEmpty(a)?0:1;
+            mode.SelectedIndex=d.ContainsKey("provider")&&d["provider"] as string=="deepseek"?2:String.IsNullOrEmpty(a)?0:1;
             alias.Text=a;port.Value=Convert.ToInt32(d["port"]);tune.Checked=(bool)d["tuning"];
             lastModel=d["model"] as string;
+            if(d.ContainsKey("limit"))limit.Value=Convert.ToInt32(d["limit"]);
         }catch{Note("请重新选择模型。");}
     }
     void Reset(){
-        model.Items.Clear();Options();Note(mode.SelectedIndex==0?"请检测本机 OpenAI 兼容服务。":"使用 Windows 已配置且可免密登录的 SSH 别名。端口填写服务器上的模型端口。");
+        model.Items.Clear();Options();Note(Cloud?"填写自己的 DeepSeek API Key 后点「检测模型」。只读取模型列表，不发送游戏数据。":
+            mode.SelectedIndex==0?"没有本地模型？在连接方式中选「DeepSeek 云端」，或点击「离线演示」。":"使用 Windows 已配置且可免密登录的 SSH 别名。端口填写服务器上的模型端口。");
     }
     void Options(){
         bool idle=!working&&service==null;
+        foreach(Control c in localFields)c.Visible=!Cloud;
+        foreach(Control c in cloudFields)c.Visible=Cloud;
+        apiKey.Enabled=limit.Enabled=idle;
+        if(Cloud&&idle)usage.Text="云端按量付费  ·  上限 "+limit.Value+" 次";
         mode.Enabled=port.Enabled=find.Enabled=tune.Enabled=remove.Enabled=idle;
         alias.Enabled=idle&&mode.SelectedIndex==1;
         model.Enabled=idle&&model.Items.Count>0;
@@ -251,11 +284,36 @@ internal sealed class LaunchWindow:BaseWindow {
         start.Enabled=idle&&model.SelectedIndex>=0;
         web.Enabled=ready;
     }
+    string Preferences(){
+        return json.Serialize(new{provider=Cloud?"deepseek":"local",alias=mode.SelectedIndex==1?alias.Text.Trim():"",
+            port=(int)port.Value,model=model.SelectedItem as string,tuning=!Cloud&&tune.Checked,limit=(int)limit.Value});
+    }
     string Query(string action){
-        return json.Serialize(new{action=action,alias=mode.SelectedIndex==0?"":alias.Text.Trim(),port=(int)port.Value,
-            model=model.SelectedItem as string,tuning=tune.Checked,city="AIRI-Council",parent=Process.GetCurrentProcess().Id});
+        if(action!="list"&&action!="play")throw new ArgumentException();
+        var fields=json.Deserialize<Dictionary<string,object>>(Preferences());
+        fields.Add("action",action);
+        fields.Add("city","AIRI-Council");
+        fields.Add("parent",Process.GetCurrentProcess().Id);
+        if(Cloud)fields.Add("key",apiKey.Text.Trim());
+        return json.Serialize(fields);
+    }
+    internal void VerifyCloud(){
+        if(!loc.Lab)throw new InvalidOperationException();
+        mode.SelectedIndex=2;
+        string marker=Guid.NewGuid().ToString("N");
+        apiKey.Text=marker;
+        model.Items.Add("deepseek-flash");model.SelectedIndex=0;
+        if(!apiKey.UseSystemPasswordChar||Preferences().Contains(marker)||!Query("list").Contains(marker)
+            ||!Query("play").Contains(marker)||!start.Enabled)throw new IOException("cloud config");
+        mode.SelectedIndex=0;
+        if(Query("play").Contains(marker)||apiKey.Text!=""||start.Enabled)throw new IOException("cloud reset");
+        mode.SelectedIndex=2;
+        apiKey.Text=marker;
+        model.Items.Add("deepseek-flash");model.SelectedIndex=0;
+        Options();Note("已读取 DeepSeek 模型列表。启动市长后，市长和十局将共用本次请求上限。");
     }
     async void Find(){
+        if(Cloud&&String.IsNullOrWhiteSpace(apiKey.Text)){Note("请填写自己的 DeepSeek API Key。",true);return;}
         if(mode.SelectedIndex==1&&alias.Text.Trim()==""){Note("请填写已在 Windows 上配置的 SSH 别名。",true);return;}
         string body=Query("list");
         working=true;model.Items.Clear();Options();Note("正在读取模型列表，不发送对话或游戏数据…");
@@ -265,7 +323,8 @@ internal sealed class LaunchWindow:BaseWindow {
             if(model.Items.Count==0)throw new IOException("模型列表为空。请检查模型服务。");
             int idx=model.Items.IndexOf(lastModel);
             model.SelectedIndex=idx>=0?idx:0;
-            Note("找到 "+model.Items.Count+" 个模型。请选择支持工具调用、流式响应和 JSON 的模型。");
+            Note(Cloud?"已读取 DeepSeek 模型列表。启动市长后，市长和十局将共用本次请求上限。":
+                "找到 "+model.Items.Count+" 个模型。请选择支持工具调用、流式响应和 JSON 的模型。");
         }catch(Exception e){Note(e.Message,true);}
         finally{working=false;Options();}
     }
@@ -273,19 +332,26 @@ internal sealed class LaunchWindow:BaseWindow {
         if(working||service!=null||model.SelectedIndex<0)return;
         if(loc.Live){Note("已有市长运行，请先关闭另一个会话。",true);return;}
         if(!loc.Busy){Note("请先打开游戏，进入 AIRI-Council 测试城并保存。",true);return;}
-        if(MessageBox.Show(this,"只允许接管名称为 AIRI-Council 的实验城。请避免同名存档。\n\n市长将持续建设、分区、调整预算并推进时间。请确认已单独保存，且选择的服务不会意外产生费用。", "启动前确认",MessageBoxButtons.OKCancel,MessageBoxIcon.Information,MessageBoxDefaultButton.Button2)!=DialogResult.OK)return;
+        string warning="市长将持续建设、分区和推进时间。请单独保存 AIRI-Council，避免同名存档。";
+        if(Cloud)warning+="\n\n将向 DeepSeek 发送游戏读数、任务、对话和工具回执。模型为 "+model.Text+"，市长和十个部门都按用量计费。"
+            +"\n\n本次最多 "+limit.Value+" 次模型请求，含补发。一次会议可能超过十次请求。此上限不限制费用金额。"
+            +"\n\n请在启动器点「停止市长」。关闭网页不会停止，已发出的请求仍可能计费。确认使用自己的账户启动吗？";
+        else warning+="\n\n请确认所选服务不会意外产生费用。";
+        if(MessageBox.Show(this,warning,Cloud?"确认使用 DeepSeek 付费服务":"启动前确认",MessageBoxButtons.OKCancel,MessageBoxIcon.Information,MessageBoxDefaultButton.Button2)!=DialogResult.OK)return;
         try{
             Deployment.Check(loc.Mod,loc.Identity());
             var cfg=Query("play");
             Directory.CreateDirectory(loc.Data);
-            File.WriteAllText(Pref,Query("settings"));
+            File.WriteAllText(Pref,Preferences());
             failure="";ready=false;
             var proc=new Process{StartInfo=ProcessTools.StartInfo(loc.App,""),EnableRaisingEvents=true};
             proc.OutputDataReceived+=(o,e)=>{
                 string line=e.Data;if(line==null)return;
                 Later(()=>{
                     if(service!=proc)return;
-                    if(line.StartsWith("READY ")){
+                    if(line.StartsWith("USAGE ")){
+                        usage.Text="已请求  "+line.Substring(6)+" 次  ·  按用量计费";
+                    }else if(line.StartsWith("READY ")){
                         ready=true;Options();Note("网页已就绪，等待游戏内的 AIRI 市长发来首个请求。");
                         ProcessTools.Open("http://127.0.0.1:18739/");
                     }else if(line.StartsWith("GAME ")){
@@ -297,17 +363,19 @@ internal sealed class LaunchWindow:BaseWindow {
                     }else if(line.StartsWith("Request stopped ")){
                         Note("有请求未完成。请检查模型工具调用、推理参数和连接状态。",true);
                     }else if(line.StartsWith("ERROR ")){failure=line.Substring(6);Note(failure,true);}
-                    else if(line.StartsWith("STOPPED ")){ready=false;Options();Note("已停止接管。正在结束剩余的推理请求。");}
+                    else if(line.StartsWith("STOPPED ")){ready=false;Options();Note(failure!=""?failure:"已停止接管。正在结束剩余的推理请求。",failure!="");}
                 });
             };
             proc.ErrorDataReceived+=(o,e)=>{};
-            proc.Exited+=(o,e)=>Later(()=>{
+            proc.Exited+=(o,e)=>{proc.WaitForExit();Later(()=>{
                 if(service!=proc)return;
                 if(failure==""&&proc.ExitCode!=0)failure="服务未能启动。请重新检测模型并查看端口状态。";
-                service=null;ready=false;Options();
-                Note(failure!=""?failure:"市长已停止。游戏和存档保持原状。",failure!="");
+                service=null;ready=false;
+                if(Cloud){apiKey.Clear();apiKey.ClearUndo();}
+                Options();
+                Note(failure!=""?failure:"市长已停止，已完成的城市操作不会回滚。",failure!="");
                 proc.Dispose();
-            });
+            });};
             proc.Start();service=proc;
             proc.BeginOutputReadLine();proc.BeginErrorReadLine();
             ProcessTools.Send(proc,cfg);Options();Note("正在连接模型并启动市政厅…");
@@ -374,6 +442,10 @@ internal static class Program {
             Assert(!Directory.Exists(Path.Combine(p.App,".git"))&&File.Exists(Path.Combine(p.App,"demo.html")),"app");
             Console.WriteLine("PASS upgrade from existing AIRI, manifests, shortcut");
             Render(new LaunchWindow(p),Path.Combine(root,"launch.png"));
+            var cloud=new LaunchWindow(p);
+            cloud.VerifyCloud();
+            Render(cloud,Path.Combine(root,"cloud.png"));
+            Console.WriteLine("PASS cloud credential isolation, screen and provider reset");
             Render(new SetupWindow(p,true),Path.Combine(root,"remove.png"));
             string tests=ProcessTools.Python(p.App,"--selftest",32000);
             Assert(tests.Contains("OK TESTS"),"integration "+tests);

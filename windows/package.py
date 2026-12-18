@@ -12,7 +12,7 @@ PYZIP = 'python-3.14.11-embed-amd64.zip'
 PYHASH = '52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964'
 CSC = Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 DIST = ROOT/'dist'
-NAME = 'CS2-City-Hall-0.1.0-preview.1-win-x64.exe'
+NAME = 'CS2-City-Hall-0.1.0-preview.2-win-x64.exe'
 
 
 def compile_exe(target, installer=False):
@@ -57,7 +57,8 @@ def pack(mod):
         include('app/player.py', WIN/'player.py')
         include('app/开始使用.txt',WIN/'player-guide.txt')
         include('app/tests/test_hall.py',ROOT/'tests/test_hall.py')
-        for name in ['cityhall.py','demo.html','LICENSE','NOTICE']:
+        include('app/tests/test_cloud.py',ROOT/'tests/test_cloud.py')
+        for name in ['cityhall.py','deepseek.py','demo.html','LICENSE','NOTICE']:
             include('app/'+name,ROOT/name)
         for group, globs in [('hall',['*.py','*.js','*.css','index.html']),
                             ('handbook',['*.py','skills/cs2-*/SKILL.md']),

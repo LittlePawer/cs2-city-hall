@@ -32,7 +32,7 @@ def encode(item):
 
 class Session:
     def __init__(self, path, model, port, tuning=False):
-        if not 1024 <= port <= 65535 or port == PORT:
+        if port is not None and (not 1024 <= port <= 65535 or port == PORT):
             raise ValueError('Select a local model port other than City Hall.')
         self.path, self.model, self.port, self.tuning = path, model, port, tuning
         self.secret = secrets.token_hex(16)
@@ -48,6 +48,8 @@ class Session:
     @contextmanager
     def request(self, data, timeout=450):
         # No environment proxy, redirects, configurable host, forwarded credentials or retry.
+        if self.port is None:
+            raise RuntimeError('No local model configured')
         conn = HTTPConnection(HOST, self.port, timeout=timeout)
         try:
             conn.request('POST', '/v1/chat/completions', encode(data),
@@ -93,6 +95,9 @@ class Session:
                 self.active.unlink()
         finally:
             self.hall.close()
+
+    def state_view(self):
+        return self.hall.state_view()
 
     def lookup(self, body):
         if body.get('city') != CITY or not re.fullmatch('[a-f0-9]{32}', body.get('run','')):
@@ -188,7 +193,7 @@ class Handler(BaseHTTPRequestHandler):
             self.begin(200,'text/html; charset=utf-8',len(self.s.page))
             self.wfile.write(self.s.page)
         elif self.path == '/state':
-            self.reply(200,self.s.hall.state_view())
+            self.reply(200,self.s.state_view())
         else:
             self.reply(404)
 

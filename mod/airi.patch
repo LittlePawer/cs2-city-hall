@@ -553,7 +553,7 @@ diff --git a/Mod/UI/src/mods/chat/chat-panel.tsx b/Mod/UI/src/mods/chat/chat-pan
 +          <div className={styles.panelColumn}>
 +            <div className={styles.panelHeading}>
 +              <span className={styles.headingTitle}>{pgxStatus ? "市政厅 · 千问市长" : chat.conversation?.title || text("Title", "AIRI Mayor")}</span>
-+              {pgxStatus && <span className={styles.effort}>本地模型</span>}
++              {pgxStatus && <span className={styles.effort}>市政厅</span>}
 +              <button className={styles.closePanel} aria-label="关闭面板" onClick={() => setPanelOpen(false)}>×</button>
 +            </div>
              {chat.conversation && <ConversationControls conversation={chat.conversation} busy={chat.busy} />}

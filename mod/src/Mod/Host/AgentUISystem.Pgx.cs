@@ -119,7 +119,7 @@ namespace airimayor.Host
             m_PgxAwaiting = true;
             m_PgxTools = 0;
             m_PgxError = false;
-            m_PgxLast = Model;
+            m_PgxLast = "City Hall";
             m_PgxTurns++;
             Journal("BEGIN " + m_PgxTurns + (player ? " chat" : ""));
         }
@@ -229,7 +229,7 @@ namespace airimayor.Host
                     "The next assignment will arrive automatically. Do not ask for confirmation.";
                 TrackPgxInput(false);
                 Interlocked.Exchange(ref m_Sending, 1);
-                m_Session.Prompt(task, "City Hall · Qwen #" + m_PgxTurns, null);
+                m_Session.Prompt(task, "City Hall #" + m_PgxTurns, null);
             }
             catch (Exception ex)
             {

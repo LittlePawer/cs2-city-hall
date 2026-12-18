@@ -63,10 +63,13 @@ async function setStyle(style,rev){
 }
 document.getElementById('govern').onclick=openStyle;
 
-const desks={qwen:'本地千问'};
+const desks={qwen:'自备模型',deepseek:'DeepSeek 云端'};
 function refreshModel(){
  const b=$('models');
  b.disabled=false;
- b.textContent='本地千问';
- b.onclick=()=>dialog('本地千问',demo?'<p>本页是离线回放，不会调用模型或修改城市。</p>':'<p>市长和十个部门使用启动时选择的本地推理服务。停止市长后，可在启动命令中更换模型。</p>');
+ b.dataset.model=data.model==='deepseek'?'deepseek':'qwen';
+ b.textContent=demo?'模型说明':(data.model==='deepseek'?desks.deepseek:desks.qwen);
+ b.onclick=()=>dialog(b.textContent,demo?'<p>本页是离线回放，不会调用模型或修改城市。想让市长上任，可以在 Windows 启动器中选择本机模型、SSH 连接或 DeepSeek 云端。</p>':
+  data.model==='deepseek'?'<p><strong>'+safe(data.cloudModel)+'</strong> · 本次已请求 '+fmt(data.cloudUsed)+' / '+fmt(data.cloudLimit)+' 次</p><p>市长和十个部门共用你的 DeepSeek 账户，按用量计费。请求上限只限制次数。请在启动器中停止市长，关闭网页后仍会继续运行。</p>':
+  '<p>市长和十个部门使用你选择的推理服务。停止市长后，可在启动器中更换模型。</p>');
 }

@@ -12,8 +12,10 @@ import time
 import ctypes
 import tempfile
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+root = Path(__file__).resolve().parent
+sys.path.insert(0, str(root if (root / 'cityhall.py').exists() else root.parent))
 import cityhall as ch
+from deepseek import CloudError, DeepSeek
 import skill_store
 from rehearsal import example
 
@@ -24,6 +26,27 @@ def report(kind, value):
 
 class PlayerSession(ch.Session):
     attached = False
+
+    def __init__(self, path, model, port, tuning=False, cloud=None):
+        self.cloud = cloud
+        super().__init__(path, model, port, tuning and cloud is None)
+        if cloud:
+            self.hall.model = 'deepseek'
+            self.hall.cloud_ready = True
+
+    def running(self):
+        return not (self.cloud and self.cloud.failure) and super().running()
+
+    def request(self, data, timeout=450):
+        if self.cloud:
+            return self.cloud.completion(self.model, data, timeout, self.running)
+        return super().request(data, timeout)
+
+    def state_view(self):
+        state = super().state_view()
+        if self.cloud:
+            state.update(cloudModel=self.model, cloudUsed=self.cloud.count, cloudLimit=self.cloud.limit)
+        return state
 
     def mayor(self, body):
         result = super().mayor(body)
@@ -114,9 +137,20 @@ def parent_alive(pid):
         kernel.CloseHandle(ctypes.c_void_p(handle))
 
 
+@contextmanager
+def route(config):
+    if config.get('provider') == 'deepseek':
+        cloud = DeepSeek(config.pop('key', None), config.get('limit'), report)
+        yield None, None, cloud, cloud.models()
+    else:
+        if config.get('provider', 'local') != 'local' or 'key' in config:
+            raise ValueError('请重新选择连接方式。')
+        with connection(config.get('alias',''),config['port']) as (port,tunnel):
+            yield port, tunnel, None, models(port)
+
+
 def run(config):
-    with connection(config.get('alias',''),config['port']) as (port,tunnel):
-        available=models(port)
+    with route(config) as (port,tunnel,cloud,available):
         if config['action']=='list':
             for name in available:
                 report('MODEL',name)
@@ -126,7 +160,7 @@ def run(config):
         if not parent_alive(config['parent']):
             raise ValueError('启动器已关闭。')
         path=Path(os.environ['LOCALAPPDATA'])/'CS2-CityHall'
-        s=PlayerSession(path,config['model'],port,config.get('tuning') is True)
+        s=PlayerSession(path,config['model'],port,config.get('tuning') is True,cloud)
         cancelled=path/('cancel-'+str(os.getpid()))
         try:
             with ch.ThreadingHTTPServer((ch.HOST,ch.PORT),ch.Handler) as http:
@@ -178,7 +212,7 @@ if __name__=='__main__':
         else:
             run(json.loads(sys.stdin.readline(8192)))
     except Exception as exc:
-        if type(exc) is ValueError:
+        if type(exc) in (ValueError, CloudError):
             text=str(exc)
         elif isinstance(exc,OSError) and getattr(exc,'winerror',0)==10048:
             text='市政厅端口已使用。请检查是否已有启动器。'
