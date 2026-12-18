@@ -8,7 +8,7 @@ CS2 City Hall is an unofficial Cities: Skylines II mod built on [AIRI Mayor](htt
 
 **v0.1.0-preview.3** · Windows x64 · 中文界面 · 本地模型或 DeepSeek 云端
 
-[离线演示](#先旁听一场会) · [构建与安装](docs/play.md) · [贡献代码和实验结果](CONTRIBUTING.md) · [♥ 赞助市政厅](#赞助市政厅)
+[离线演示](#先旁听一场会) · [构建与安装](docs/play.md) · [贡献代码和实验结果](CONTRIBUTING.md) · [♥ 在爱发电赞助市政厅](https://ifdian.net/a/littlepawer)
 
 > 这是开发预览版。模拟会议、模型路由和隔离安装测试已通过，真实游戏和付费 API 的联合运行仍待验证。请用独立的 `AIRI-Council` 测试城，并提前备份存档。
 
@@ -54,11 +54,11 @@ CS2 City Hall is an unofficial Cities: Skylines II mod built on [AIRI Mayor](htt
 
 ## 赞助市政厅
 
-如果你喜欢看十个部门为一笔预算争论，欢迎**赞助 CS2 City Hall 的开发和测试**。赞助能帮助我们在游戏更新后验证模组兼容性、比较不同模型经营同一座城的表现，也能支持我们把真实失败案例做成回归测试。
+如果你喜欢看十个部门为一笔预算争论，欢迎[在爱发电请市长喝杯咖啡](https://ifdian.net/a/littlepawer)，每月 5 元起。赞助能帮助我们在游戏更新后验证模组兼容性、比较不同模型经营同一座城的表现，也能支持我们把真实失败案例做成回归测试。
 
 市政厅的全部功能免费开放，赞助完全自愿。游戏及玩家自己使用的第三方模型服务需另行准备。提一份脱敏的实验报告、贡献代码或给项目点一颗 Star，也能帮上忙。
 
-**Sponsor CS2 City Hall.** Your support helps us test game updates, compare AI mayors and turn failed experiments into regression tests. All mod features are free. Sponsorship is optional.
+**[Sponsor CS2 City Hall on Afdian](https://ifdian.net/a/littlepawer)** from CNY 5 per month. Your support helps us test game updates, compare AI mayors and turn failed experiments into regression tests. All mod features are free. Sponsorship is optional.
 
 ## 来源和许可
 
