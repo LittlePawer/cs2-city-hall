@@ -303,6 +303,43 @@ body.reading{overflow:hidden}
 .routeStep span{min-width:46px;font-size:13px}.routeStep small{margin-left:auto}.routeStep.active{background:#bbe7d1}
 @media(max-width:760px){.routePair{grid-template-columns:1fr;gap:11px}#roadmap{padding:12px}.routeTop b{font-size:16px}.routeFoot{gap:9px}.goalTable td,.goalTable th{padding:5px 2px;font-size:12px}.routeStep{padding:8px}.routeTrack>div:first-child{gap:4px}.routeTrack strong{font-size:13px}}
 @media(max-width:440px){#goals{padding:0 7px}.controls{gap:5px;max-width:100%;flex-wrap:wrap;justify-content:flex-end}.controls .cta{padding:0 9px;margin-left:0}}
+
+#viewbar,.views,.views button,.videoBar,.videoBar button,#liveFlag{display:flex;align-items:center}
+#viewbar{justify-content:space-between;gap:12px;margin:-3px 0 16px}
+.views{gap:3px;background:#e7e4d0;border:2px solid var(--edge);padding:3px;border-radius:10px;box-shadow:0 2px 0 var(--edge)}
+.views button{font-size:14px;line-height:1;gap:8px;border-radius:6px;height:34px;padding:0 16px;justify-content:center}
+.views button[aria-pressed=true]{background:var(--teal);color:white;box-shadow:inset 0 -3px #0a5749}
+.views button[aria-pressed=false]:hover{background:#fff7d9}
+#viewbar svg,.videoBar svg{width:17px;height:16px;fill:currentColor}
+#streamNote{color:var(--slate);font-size:13px}
+#hall[data-tv=live] .grid{grid-template-columns:minmax(0,1fr)}
+#hall[data-tv=live] .board,#hall[data-tv=live] #speech{display:none}
+#hall[data-tv=split] .stage{background:#142733}
+#broadcast{background:#101e27;color:#fffdf3;position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;min-width:0}
+#cityVideo{display:block;width:100%;height:auto;aspect-ratio:var(--screen,3440/1440);object-fit:contain;max-height:80vh;background:#101e27}
+#videoHint{position:absolute;inset:0;display:grid;place-items:center;padding:14px 12px 42px;line-height:1.6;text-align:center;font-size:15px;background:radial-gradient(#314a52 1px,transparent 1px) 0 0/8px 8px,#192f3a}
+.videoBar{position:absolute;bottom:0;width:100%;gap:12px;justify-content:flex-end;background:linear-gradient(transparent,#0b151fea);padding:24px 14px 10px;font:700 13px/1.2 'Microsoft YaHei',sans-serif}
+.videoBar button,#liveFlag{height:32px;padding:0 11px;background:#132531de;color:#fff8db;border:1px solid #d0e3de7a;border-radius:6px;font-size:13px}
+.videoBar button:hover:not(:disabled){background:var(--teal)}
+#liveFlag{gap:7px;color:#ffe19c}
+#liveFlag:before{content:'';width:8px;height:8px;background:currentColor}
+#liveFlag[data-play=true]{color:#94ffcd;border-color:#8cf7ca87}
+.camName{font:700 13px Consolas,monospace;letter-spacing:1.1px;text-shadow:0 1px 3px #102332}
+#exitVideo{margin-left:auto}
+#retryVideo{background:var(--mustard);color:var(--ink)}
+#broadcast:fullscreen{width:100vw;height:100vh}
+#broadcast:fullscreen video{max-height:none;height:100%;width:100%}
+@media(min-width:941px){#hall[data-tv=split] .board{min-height:0}#hall[data-tv=split] #proposals{overflow-y:auto;contain:size}}
+@media(max-width:740px){
+ #viewbar{margin:0 0 14px}
+ #streamNote,.camName{display:none}
+ .views{width:100%}
+ .views button{flex:1;white-space:nowrap;font-size:13px;padding:0 4px;gap:5px}
+ #videoHint{font-size:13px}
+ .videoBar{gap:6px;padding:10px 8px 6px}
+ #liveFlag,.videoBar button{height:28px;font-size:12px;padding:0 7px}
+}
+@media(max-width:360px){#viewbar svg{display:none}}
 </style></head>
 <body>
 <header><div class="wrap bar">
@@ -321,8 +358,26 @@ body.reading{overflow:hidden}
  <div class="controls"><button id="goals" hidden aria-haspopup="dialog">发展目标</button><button id="older" aria-label="上一轮" title="上一轮"></button><button id="newer" aria-label="下一轮" title="下一轮"></button><button id="play" class="cta"></button></div>
  </div>
  <div class="stats" id="stats"></div>
+ <div id="viewbar" hidden>
+  <div class="views" role="group" aria-label="切换市政厅视图">
+   <button data-view="hall" aria-pressed="true"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="M1 5 10 0l9 5v2H1zm2 4h3v5H3zm6 0h2v5H9zm5 0h3v5h-3zM1 16h18v2H1z"/></svg>议事大厅</button>
+   <button data-view="live" aria-pressed="false"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="M0 3h2V1h10v2h2v12h-2v2H2v-2H0zm15 4 5-4v12l-5-4z"/></svg>城市直播</button>
+   <button data-view="split" aria-pressed="false"><svg viewBox="0 0 20 18" aria-hidden="true"><path fill-rule="evenodd" d="M0 1h20v16H0zm2 2v12h10V3zm12 0v5h4V3zm0 7v5h4v-5z"/></svg>分屏模式</button>
+  </div>
+  <span id="streamNote">按需播放 · 仅游戏画面</span>
+ </div>
  <div class="grid">
   <div class="stage">
+   <div id="broadcast" hidden>
+    <video id="cityVideo" muted playsinline autoplay disablepictureinpicture disableremoteplayback aria-label="城市天际线 II 游戏实况"></video>
+    <div id="videoHint" role="status"></div>
+    <div class="videoBar">
+     <span id="liveFlag">连接中</span><span class="camName">CITY HALL</span>
+     <button id="retryVideo" hidden>重试</button>
+     <button id="exitVideo">停止观看</button>
+     <button id="zoomVideo" aria-label="全屏观看" title="全屏观看"><svg viewBox="0 0 20 18"><path d="M0 0h7v3H3v4H0zm13 0h7v7h-3V3h-4zM0 11h3v4h4v3H0zm17 0h3v7h-7v-3h4z"/></svg></button>
+    </div>
+   </div>
    <div id="room"><canvas aria-label="市长与各局局长围坐在城市沙盘前" id="scene" width="400" height="222"></canvas><div id="cast"></div></div>
    <div id="speech" aria-live="polite"></div>
   </div>
@@ -819,6 +874,144 @@ function openRoadmap(){
  '<p class="sub">重复查询不增加次数。发展阶段由市政厅验收，游戏等级由游戏确认。升级后市长复查解锁项和发展点，重新安排各局项目。</p>')
 }
 
+const cityTV = (() => {
+ const id=k=>document.getElementById(k);
+ const player=id('cityVideo'), box=id('broadcast'), flag=id('liveFlag'), hint=id('videoHint');
+ const buttons=[...document.querySelectorAll('[data-view]')];
+ const MSE=window.MediaSource || window.ManagedMediaSource;
+ const format='video/mp4; codecs="avc1.42C028"';
+ let allowed=false, view='hall';
+ let active=null, retry=0, timer=0, blocked=false, away=false;
+
+ function status(title,description=''){
+  flag.textContent=title;
+  flag.dataset.play=String(!description);
+  hint.textContent=description;
+  hint.hidden=!description;
+ }
+ function close(){
+  clearTimeout(timer);timer=0;
+  if(!active)return;
+  const old=active;active=null;
+  old.abort.abort();clearInterval(old.watch);
+  player.pause();player.removeAttribute('src');player.load();
+  URL.revokeObjectURL(old.url);
+ }
+ function fail(session,reason){
+  if(active!==session)return;
+  close();
+  retry++;
+  blocked=retry>=4;
+  status('未连接',reason+(blocked?'，请稍后重试':'，正在重连…'));
+  id('retryVideo').hidden=false;
+  if(!blocked)timer=setTimeout(()=>{timer=0;sync()},Math.min(12000,1500*retry));
+ }
+ async function start(){
+  id('retryVideo').hidden=true;
+  if(!MSE?.isTypeSupported(format)){
+   status('不支持','当前浏览器不支持此直播格式，请使用新版 Edge、Chrome 或 Safari');
+   blocked=true;return;
+  }
+  const source=new MSE(), abort=new AbortController(), url=URL.createObjectURL(source);
+  const session=active={abort,url}, signal=abort.signal;
+  status('连接中','正在连接城市摄像机…');
+  let last=performance.now(), received=last, progressed=0, ready=false;
+  session.watch=setInterval(()=>{
+   if(active!==session)return;
+   if(player.currentTime!==progressed){progressed=player.currentTime;last=performance.now()}
+   if(performance.now()-Math.min(last,received)>(ready?9000:17000))fail(session,'游戏画面暂不可用');
+  },1000);
+  try{
+   player.muted=true;player.disableRemotePlayback=true;
+   player.addEventListener('playing',()=>{
+    if(active!==session)return;
+    box.style.setProperty('--screen',player.videoWidth+'/'+player.videoHeight);
+    ready=true;retry=0;status('直播中');
+   },{signal});
+   player.addEventListener('error',()=>fail(session,'解码中断'),{signal});
+   const opened=new Promise(resolve=>{
+    source.addEventListener('sourceopen',resolve,{once:true,signal});
+    signal.addEventListener('abort',resolve,{once:true});
+   });
+   player.src=url;
+   await opened;
+   if(signal.aborted)return;
+   const buffer=source.addSourceBuffer(format);
+   buffer.mode='sequence';
+   const resp=await fetch('video',{headers:{'X-City-Hall':'live-v1'},signal,cache:'no-store',credentials:'same-origin'});
+   if(resp.status===503){
+    close();blocked=true;id('retryVideo').hidden=false;
+    status('未启用','请先运行「安装本机直播.cmd」，并保持游戏窗口打开。');return;
+   }
+   if(resp.status===429 || resp.status===409){
+    retry=4;fail(session,'另一个页面正在播放');return;
+   }
+   if(!resp.ok || !resp.body || !resp.headers.get('content-type')?.startsWith('video/mp4'))throw Error();
+   const reader=resp.body.getReader();
+   function idle(){
+    if(!buffer.updating||signal.aborted)return Promise.resolve();
+    return new Promise(resolve=>{
+     function done(){signal.removeEventListener('abort',done);resolve()}
+     signal.addEventListener('abort',done,{once:true});
+     buffer.addEventListener('updateend',done,{once:true});
+    });
+   }
+   while(!signal.aborted){
+    const {value,done}=await reader.read();
+    if(done||signal.aborted)break;
+    received=performance.now();
+    buffer.appendBuffer(value);
+    await idle();
+    if(signal.aborted||!buffer.buffered.length)continue;
+    const end=buffer.buffered.end(buffer.buffered.length-1);
+    if(end-player.currentTime>2.3)player.currentTime=Math.max(0,end-.85);
+    if(player.paused)player.play().catch(()=>{if(!signal.aborted)status('已暂停','点击画面继续播放')});
+    if(player.currentTime>14 && buffer.buffered.start(0)<player.currentTime-12){
+     buffer.remove(0,player.currentTime-6);
+     await idle();
+    }
+   }
+  }catch(_){}
+  if(!signal.aborted)fail(session,'直播信号中断');
+ }
+ function sync(){
+  const visible=allowed && view!=='hall';
+  id('viewbar').hidden=!allowed;
+  id('hall').dataset.tv=visible?view:'hall';
+  id('room').hidden=visible;box.hidden=!visible;
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.view===view));
+  if(!visible||away||document.hidden){
+   close();blocked=false;retry=0;
+   if(!visible&&document.fullscreenElement===box)document.exitFullscreen().catch(()=>{});
+   return;
+  }
+  if(!active&&!timer&&!blocked)start();
+ }
+ function choose(which){
+  view=which;blocked=false;retry=0;
+  sync();
+ }
+ for(const b of buttons)b.onclick=()=>choose(b.dataset.view);
+ id('exitVideo').onclick=()=>choose('hall');
+ id('retryVideo').onclick=()=>{close();choose(view)};
+ hint.onclick=()=>{if(active)player.play().catch(()=>{})};
+ id('zoomVideo').onclick=async()=>{
+  try{
+   if(document.fullscreenElement===box)await document.exitFullscreen();
+   else if(box.requestFullscreen)await box.requestFullscreen();
+   else player.webkitEnterFullscreen?.();
+  }catch(_){}
+ };
+ document.addEventListener('fullscreenchange',()=>{
+  const label=document.fullscreenElement===box?'退出全屏':'全屏观看';
+  id('zoomVideo').title=label;id('zoomVideo').setAttribute('aria-label',label);
+ });
+ document.addEventListener('visibilitychange',sync);
+ window.addEventListener('pagehide',()=>{away=true;sync()});
+ window.addEventListener('pageshow',()=>{away=false;sync()});
+ return {update(enabled){allowed=enabled&&location.hostname==='127.0.0.1';sync()}};
+})();
+
 const $=id=>document.getElementById(id);
 const safe=x=>String(x??'').replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[v]));
 const fmt=x=>Number.isFinite(x)?x.toLocaleString('en-US'):'—';
@@ -892,7 +1085,7 @@ function seats(m){
 }
 let last=-Infinity,reduce=matchMedia('(prefers-reduced-motion: reduce)');
 function animate(ms){
- if(!document.hidden&&page==='hall'&&row()&&ms-last>95){
+ if(!document.hidden&&page==='hall'&&!$('room').hidden&&row()&&ms-last>95){
   art.draw($('scene'),reduce.matches?1234:ms,selected);last=ms
  }
  requestAnimationFrame(animate)
@@ -949,6 +1142,7 @@ function render(){
  $('status').className=demo||offline?'':'live';
  for(let k of ['ledger','hall','skills'])$(k).hidden=k!==page||!m;
  $('blank').hidden=!!m;
+ cityTV.update(!demo && page==='hall' && !!m && !pinned && !offline);
  if(!demo&&!m){
   $('blank').querySelector('h1').textContent=offline?'市政厅暂时离线':'等待市长召集会议';
   $('blank').querySelector('p').textContent=offline?'暂时没有实时读数，恢复连接后会自动更新。':'市长取得城市读数并发出推进请求后，这里会显示第一场会议。';

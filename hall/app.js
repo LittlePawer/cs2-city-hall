@@ -71,7 +71,7 @@ function seats(m){
 }
 let last=-Infinity,reduce=matchMedia('(prefers-reduced-motion: reduce)');
 function animate(ms){
- if(!document.hidden&&page==='hall'&&row()&&ms-last>95){
+ if(!document.hidden&&page==='hall'&&!$('room').hidden&&row()&&ms-last>95){
   art.draw($('scene'),reduce.matches?1234:ms,selected);last=ms
  }
  requestAnimationFrame(animate)
@@ -128,6 +128,7 @@ function render(){
  $('status').className=demo||offline?'':'live';
  for(let k of ['ledger','hall','skills'])$(k).hidden=k!==page||!m;
  $('blank').hidden=!!m;
+ cityTV.update(!demo && page==='hall' && !!m && !pinned && !offline);
  if(!demo&&!m){
   $('blank').querySelector('h1').textContent=offline?'市政厅暂时离线':'等待市长召集会议';
   $('blank').querySelector('p').textContent=offline?'暂时没有实时读数，恢复连接后会自动更新。':'市长取得城市读数并发出推进请求后，这里会显示第一场会议。';

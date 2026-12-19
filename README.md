@@ -24,6 +24,18 @@ CS2 City Hall is an unofficial Cities: Skylines II mod built on [AIRI Mayor](htt
 
 [查看 Windows 安装和停用说明](docs/play.md) · [开发与贡献](CONTRIBUTING.md) · [发布清单](docs/release.md)
 
+### 在本机观看直播
+
+当前主分支增加了可选的 Windows 游戏直播。只想看会议时可以跳过安装。旧版安装包需要先更新市政厅程序。
+
+1. 安装 64 位 Python 3.12，双击项目里的 `安装本机直播.cmd`。首次安装会联网下载采集和编码依赖，放在 `%LOCALAPPDATA%\CS2-CityHall\video-env`。
+2. 启动市政厅和游戏，保持游戏窗口打开。第一场会议出现后，用新版 Edge 或 Chrome 打开 [本机市政厅](http://127.0.0.1:18739/)。
+3. 选择「城市直播」看游戏，或选「分屏模式」同时查看提案。点击「停止观看」、切换到后台或关闭页面即可停止采集。
+
+直播只抓取 `Cities2.exe` 的游戏窗口，包含游戏内界面，不采集桌面和音频。浏览器只从本机获取视频，无需中转服务器或外网账号。一次支持一个播放页面。默认尝试 NVIDIA 硬件编码，初始化失败时尝试 CPU 编码。最小化游戏或锁屏可能中断采集，请恢复游戏后点「重试」。离线演示不启动采集。
+
+Local live video is optional. Install 64-bit Python 3.12, run `安装本机直播.cmd` once, then open the loopback dashboard in Edge or Chrome. The live and split views stream the game window directly to one local browser tab. No video relay or external account is required.
+
 内测安装程序把增强版 AIRI、市政厅和运行环境装在一起。拿到 Windows x64 安装包的玩家可以直接按[玩家指南](windows/player-guide.txt)操作。源码仓库不含二进制安装包。开发者可以按[打包步骤](windows/README.md)自行构建。需要自备游戏。
 
 ![Windows 启动器中的 DeepSeek 模式，可分别选择市长和十局的思考强度及本次请求上限。](docs/launcher.png)

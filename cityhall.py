@@ -19,6 +19,7 @@ from council import Council, CITY, snapshot
 import library_api
 from meeting import PublicOutput, annotate
 from pack import assemble
+from local_video import LocalVideo
 from turn import bureau, mayor_messages
 
 HOST = '127.0.0.1'
@@ -44,6 +45,7 @@ class Session:
         self.hall = Council(self.ask, local_ask=self.ask)
         self.hall.reset(self.owner)
         self.page = assemble(None).encode('utf-8')
+        self.video = LocalVideo(path)
 
     @contextmanager
     def request(self, data, timeout=450, *, advisor=False):
@@ -171,7 +173,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Content-Security-Policy',
             "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
-            "connect-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'")
+            "connect-src 'self'; media-src blob:; img-src data:; frame-ancestors 'none'; base-uri 'none'")
         if length is not None:
             self.send_header('Content-Length',str(length))
         self.end_headers()
@@ -194,6 +196,8 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(self.s.page)
         elif self.path == '/state':
             self.reply(200,self.s.state_view())
+        elif self.path == '/video':
+            self.s.video.stream(self)
         else:
             self.reply(404)
 

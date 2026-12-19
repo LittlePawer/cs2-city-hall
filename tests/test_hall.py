@@ -91,6 +91,16 @@ class TestIntegration(unittest.TestCase):
                     return json.loads(data)
                 return data
 
+    def test_video_needs_explicit_same_origin_request_and_optional_runtime(self):
+        headers={'X-City-Hall':'live-v1','Sec-Fetch-Site':'same-origin','Sec-Fetch-Dest':'empty'}
+        self.fetch('/video', expect=403)
+        for k,v in [('Origin','https://example.invalid'),('Host','example.invalid'),
+                    ('Sec-Fetch-Dest','image'),('Sec-Fetch-Site','cross-site'),('X-City-Hall','')]:
+            self.fetch('/video', headers={**headers,k:v}, expect=403)
+        self.fetch('/video',headers=headers,expect=503)
+        self.s.stop.touch()
+        self.fetch('/video',headers=headers,expect=403)
+
     def lookup(self,**kwargs):
         return self.fetch('/lookup',dict(city=CITY,run=self.run,id=uuid.uuid4().hex,**kwargs),
                           {'X-Council':self.s.secret})

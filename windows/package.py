@@ -56,6 +56,7 @@ def pack(mod):
         include('app/CityHall.exe',BUILD/'CityHall.exe')
         include('app/player.py', WIN/'player.py')
         include('app/开始使用.txt',WIN/'player-guide.txt')
+        include('app/安装本机直播.cmd',ROOT/'安装本机直播.cmd')
         include('app/tests/test_hall.py',ROOT/'tests/test_hall.py')
         include('app/tests/test_cloud.py',ROOT/'tests/test_cloud.py')
         for name in ['cityhall.py','deepseek.py','demo.html','LICENSE','NOTICE']:

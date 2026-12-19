@@ -18,8 +18,26 @@
  <div class="controls"><button id="goals" hidden aria-haspopup="dialog">发展目标</button><button id="older" aria-label="上一轮" title="上一轮"></button><button id="newer" aria-label="下一轮" title="下一轮"></button><button id="play" class="cta"></button></div>
  </div>
  <div class="stats" id="stats"></div>
+ <div id="viewbar" hidden>
+  <div class="views" role="group" aria-label="切换市政厅视图">
+   <button data-view="hall" aria-pressed="true"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="M1 5 10 0l9 5v2H1zm2 4h3v5H3zm6 0h2v5H9zm5 0h3v5h-3zM1 16h18v2H1z"/></svg>议事大厅</button>
+   <button data-view="live" aria-pressed="false"><svg viewBox="0 0 20 18" aria-hidden="true"><path d="M0 3h2V1h10v2h2v12h-2v2H2v-2H0zm15 4 5-4v12l-5-4z"/></svg>城市直播</button>
+   <button data-view="split" aria-pressed="false"><svg viewBox="0 0 20 18" aria-hidden="true"><path fill-rule="evenodd" d="M0 1h20v16H0zm2 2v12h10V3zm12 0v5h4V3zm0 7v5h4v-5z"/></svg>分屏模式</button>
+  </div>
+  <span id="streamNote">按需播放 · 仅游戏画面</span>
+ </div>
  <div class="grid">
   <div class="stage">
+   <div id="broadcast" hidden>
+    <video id="cityVideo" muted playsinline autoplay disablepictureinpicture disableremoteplayback aria-label="城市天际线 II 游戏实况"></video>
+    <div id="videoHint" role="status"></div>
+    <div class="videoBar">
+     <span id="liveFlag">连接中</span><span class="camName">CITY HALL</span>
+     <button id="retryVideo" hidden>重试</button>
+     <button id="exitVideo">停止观看</button>
+     <button id="zoomVideo" aria-label="全屏观看" title="全屏观看"><svg viewBox="0 0 20 18"><path d="M0 0h7v3H3v4H0zm13 0h7v7h-3V3h-4zM0 11h3v4h4v3H0zm17 0h3v7h-7v-3h4z"/></svg></button>
+    </div>
+   </div>
    <div id="room"><canvas aria-label="市长与各局局长围坐在城市沙盘前" id="scene" width="400" height="222"></canvas><div id="cast"></div></div>
    <div id="speech" aria-live="polite"></div>
   </div>
